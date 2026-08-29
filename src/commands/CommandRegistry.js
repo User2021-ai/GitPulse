@@ -86,7 +86,7 @@ export class CommandRegistry {
       return {
         success: true,
         output: [
-          'Rasid Git Virtual Engine v1.0.0',
+          'GitPulse Virtual Git Engine v1.0.0',
           'Supported Git commands:',
           '  init       Initialize a virtual repository',
           '  status     Show the working tree and staging status',

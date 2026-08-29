@@ -2,6 +2,8 @@
  * app.js
  * Main bootstrap script orchestrating all SOLID components:
  * GitRepository, CommandRegistry, TerminalController, EditorView, GitGraphVisualizer, LessonEngine.
+ *
+ * Brand: GitPulse — Interactive Git & GitHub Learning Platform
  */
 
 import { GitRepository } from './core/GitRepository.js';
@@ -121,8 +123,10 @@ class App {
       lessonPane.style.display = 'none';
       this.repo.resetAll();
       this.repo.init('main');
-      this.repo.fs.writeFile('main.js', 'console.log("Welcome to Free Git Sandbox!");');
-      this.terminal.appendLine('\x1b[32m⚡ Switched to Free Sandbox Mode. Experiment freely!\x1b[0m');
+      this.repo.fs.writeFile('index.js', '// Welcome to the GitPulse Free Sandbox!\n// Experiment with any Git command below.\n\nconsole.log("Hello, Git!");');
+      this.repo.fs.writeFile('README.md', '# My Project\n\nA sandbox repository to experiment with Git.\n');
+      this.terminal.appendLine('\x1b[32m⚡ GitPulse Free Sandbox ready — experiment freely!\x1b[0m');
+      this.terminal.appendLine('\x1b[36mTip: Start with `git init` then `git add .` and `git commit -m "Init"`\x1b[0m');
       this.handleRepoChange('sandbox');
     });
   }

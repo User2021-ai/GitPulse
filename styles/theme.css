@@ -1,50 +1,65 @@
-/* Rasid Design System & Core Theme Tokens */
+/* GitPulse Design System & Core Theme Tokens */
 :root {
-  --bg: #0B0F1A;
-  --bg-deep: #070A12;
-  --surface: #131A29;
-  --surface-2: #1B2436;
-  --surface-3: #232F46;
-  --line: #253046;
-  --line-focus: #3D4E70;
-  
-  --text: #E9E7E0;
-  --text-muted: #8A93AC;
-  --text-dim: #5C657E;
-  
-  --signal: #F2A65A;
-  --signal-dim: #C9863F;
-  --signal-glow: rgba(242, 166, 90, 0.25);
-  --signal-bg: rgba(242, 166, 90, 0.12);
-  
-  --critical: #E5484D;
-  --critical-glow: rgba(229, 72, 77, 0.25);
-  --critical-bg: rgba(229, 72, 77, 0.12);
-  
-  --ok: #4FAE8A;
-  --ok-glow: rgba(79, 174, 138, 0.25);
-  --ok-bg: rgba(79, 174, 138, 0.12);
-  
-  --info: #38BDF8;
-  --info-glow: rgba(56, 189, 248, 0.25);
-  --info-bg: rgba(56, 189, 248, 0.12);
-  
-  --purple: #A78BFA;
-  --purple-bg: rgba(167, 139, 250, 0.12);
+  --bg: #0C0F18;
+  --bg-deep: #080B12;
+  --surface: #111827;
+  --surface-2: #1A2232;
+  --surface-3: #1F2A3C;
+  --line: #1E2D45;
+  --line-focus: #334566;
 
-  --font-display: 'Cairo', system-ui, -apple-system, sans-serif;
-  --font-body: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
+  --text: #E6E8EF;
+  --text-muted: #8891AA;
+  --text-dim: #505870;
+
+  /* GitPulse brand accent — electric indigo → teal gradient */
+  --accent: #6366F1;
+  --accent-light: #818CF8;
+  --accent-dim: #4F46E5;
+  --accent-glow: rgba(99, 102, 241, 0.28);
+  --accent-bg: rgba(99, 102, 241, 0.12);
+
+  --ok: #10B981;
+  --ok-glow: rgba(16, 185, 129, 0.28);
+  --ok-bg: rgba(16, 185, 129, 0.12);
+
+  --critical: #EF4444;
+  --critical-glow: rgba(239, 68, 68, 0.28);
+  --critical-bg: rgba(239, 68, 68, 0.12);
+
+  --warning: #F59E0B;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+
+  --info: #22D3EE;
+  --info-glow: rgba(34, 211, 238, 0.25);
+  --info-bg: rgba(34, 211, 238, 0.12);
+
+  --staged-color: #A78BFA;
+  --staged-bg: rgba(167, 139, 250, 0.12);
+
+  --font-display: 'Inter', system-ui, -apple-system, sans-serif;
+  --font-body: 'Inter', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+
+  /* Font scale: controlled by the font-size slider */
+  --fs-scale: 1;
+  --fs-xs: calc(10px * var(--fs-scale));
+  --fs-sm: calc(12px * var(--fs-scale));
+  --fs-base: calc(14px * var(--fs-scale));
+  --fs-md: calc(16px * var(--fs-scale));
+  --fs-lg: calc(18px * var(--fs-scale));
+  --fs-xl: calc(22px * var(--fs-scale));
+  --fs-2xl: calc(28px * var(--fs-scale));
 
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-full: 9999px;
-  
-  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
-  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
-  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
-  --shadow-glow: 0 0 25px var(--signal-glow);
+
+  --shadow-sm: 0 2px 8px rgba(0,0,0,0.35);
+  --shadow-md: 0 6px 24px rgba(0,0,0,0.5);
+  --shadow-lg: 0 16px 48px rgba(0,0,0,0.65);
+  --accent-shadow: 0 0 24px var(--accent-glow);
 }
 
 *, *::before, *::after {
@@ -57,52 +72,42 @@ body {
   background: var(--bg);
   color: var(--text);
   font-family: var(--font-body);
+  font-size: var(--fs-base);
   line-height: 1.6;
   min-height: 100vh;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
 }
 
-/* Scrollbars */
-::-webkit-scrollbar {
-  width: 7px;
-  height: 7px;
-}
-::-webkit-scrollbar-track {
-  background: var(--bg);
-}
-::-webkit-scrollbar-thumb {
-  background: var(--line);
-  border-radius: var(--radius-full);
-}
-::-webkit-scrollbar-thumb:hover {
-  background: var(--line-focus);
-}
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: var(--bg); }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 99px; }
+::-webkit-scrollbar-thumb:hover { background: var(--line-focus); }
 
-/* Radar Sweep Keyframes */
-@keyframes radarSweep {
-  from { transform: rotate(0deg); }
-  to { transform: rotate(360deg); }
+/* ── Logo pulse animation ── */
+@keyframes logoPulse {
+  0%   { r: 3.5; opacity: 0.5; }
+  50%  { r: 5;   opacity: 1;   }
+  100% { r: 3.5; opacity: 0.5; }
 }
-
-@keyframes radarPulse {
-  0%, 100% { opacity: 0.3; transform: scale(0.95); }
-  50% { opacity: 1; transform: scale(1.05); }
+@keyframes branchDraw {
+  from { stroke-dashoffset: 100; }
+  to   { stroke-dashoffset: 0; }
 }
-
 @keyframes nodeAppear {
-  0% { transform: scale(0); opacity: 0; }
-  70% { transform: scale(1.15); }
+  0%   { transform: scale(0); opacity: 0; }
+  70%  { transform: scale(1.2); }
   100% { transform: scale(1); opacity: 1; }
 }
-
-@keyframes glowPulse {
-  0%, 100% { box-shadow: 0 0 10px var(--signal-glow); }
-  50% { box-shadow: 0 0 22px var(--signal-glow), 0 0 5px var(--signal); }
+@keyframes slideIn {
+  from { transform: translateX(-12px); opacity: 0; }
+  to   { transform: translateX(0);    opacity: 1; }
+}
+@keyframes fadeUp {
+  from { transform: translateY(12px); opacity: 0; }
+  to   { transform: translateY(0);   opacity: 1; }
 }
 
-@keyframes flashSuccess {
-  0% { background-color: var(--ok-bg); }
-  100% { background-color: transparent; }
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }

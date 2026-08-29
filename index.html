@@ -3,277 +3,296 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Rasid Git — Interactive Git & GitHub Learning Platform</title>
-  <meta name="description" content="Master Git and GitHub visually with an interactive virtual terminal, real-time SVG graph visualizer, and guided mission challenges.">
+  <title>GitPulse — Interactive Git & GitHub Learning Platform</title>
+  <meta name="description" content="Master Git and GitHub visually with an interactive virtual terminal, real-time SVG graph visualizer, and guided missions. Learn Git by doing.">
 
-  <!-- Typography & Fonts -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@600;700;900&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
 
-  <!-- Core Styles -->
   <link rel="stylesheet" href="./styles/app.css">
 </head>
 <body>
 
-  <div class="app-container">
-    
-    <!-- Top Navigation Bar -->
-    <header class="navbar">
-      <div class="brand-section">
-        <div class="nav-radar-icon">
-          <svg viewBox="0 0 140 140">
-            <defs>
-              <radialGradient id="navSweepGrad" cx="0%" cy="0%" r="100%">
-                <stop offset="0%" stop-color="#F2A65A" stop-opacity="0.9"/>
-                <stop offset="100%" stop-color="#F2A65A" stop-opacity="0"/>
-              </radialGradient>
-            </defs>
-            <circle cx="70" cy="70" r="66" fill="none" stroke="#253046" stroke-width="2"/>
-            <circle cx="70" cy="70" r="44" fill="none" stroke="#253046" stroke-width="2"/>
-            <circle cx="70" cy="70" r="22" fill="none" stroke="#253046" stroke-width="2"/>
-            <g class="nav-radar-sweep">
-              <path d="M 70 70 L 70 4 A 66 66 0 0 1 116 24 Z" fill="url(#navSweepGrad)"/>
-            </g>
-            <circle cx="70" cy="70" r="4" fill="#E9E7E0"/>
-            <circle class="nav-radar-blip" cx="102" cy="46" r="4" fill="#F2A65A"/>
-          </svg>
+<div class="app-container">
+
+  <!-- ═══ TOP NAVIGATION BAR ═══ -->
+  <header class="navbar">
+
+    <!-- Brand -->
+    <div class="brand-section">
+      <!-- GitPulse logo: a stylised git branch with nodes -->
+      <svg class="brand-logo-icon" viewBox="0 0 36 36" fill="none" aria-label="GitPulse logo">
+        <defs>
+          <linearGradient id="logoGrad" x1="0" y1="0" x2="36" y2="36" gradientUnits="userSpaceOnUse">
+            <stop offset="0%" stop-color="#6366F1"/>
+            <stop offset="100%" stop-color="#22D3EE"/>
+          </linearGradient>
+        </defs>
+        <!-- main trunk -->
+        <line x1="12" y1="7" x2="12" y2="29" stroke="url(#logoGrad)" stroke-width="2.5" stroke-linecap="round"/>
+        <!-- feature branch line -->
+        <path d="M 12 14 Q 20 14 24 18 L 24 26" stroke="url(#logoGrad)" stroke-width="2.5" stroke-linecap="round" fill="none"/>
+        <!-- commit nodes on trunk -->
+        <circle cx="12" cy="7"  r="3.5" fill="url(#logoGrad)"/>
+        <circle cx="12" cy="14" r="3.5" fill="#1A2232" stroke="url(#logoGrad)" stroke-width="2"/>
+        <circle cx="12" cy="29" r="3.5" fill="url(#logoGrad)">
+          <animate attributeName="r" values="3.5;4.5;3.5" dur="2.4s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="1;0.6;1" dur="2.4s" repeatCount="indefinite"/>
+        </circle>
+        <!-- branch tip node -->
+        <circle cx="24" cy="26" r="3" fill="#22D3EE" opacity="0.85">
+          <animate attributeName="r" values="3;4;3" dur="2.4s" begin="0.8s" repeatCount="indefinite"/>
+          <animate attributeName="opacity" values="0.85;0.4;0.85" dur="2.4s" begin="0.8s" repeatCount="indefinite"/>
+        </circle>
+      </svg>
+
+      <div class="brand-title-group">
+        <div class="brand-title">
+          Git<span class="accent">Pulse</span>
+          <span class="brand-badge">v1.0</span>
         </div>
-        <div class="brand-title-group">
-          <div class="brand-title">
-            راصد <span>Git</span>
-            <span class="brand-badge">Virtual Engine</span>
-          </div>
-          <div class="brand-subtitle">Interactive Git & GitHub Playground</div>
-        </div>
-      </div>
-
-      <!-- Mode Switcher -->
-      <div class="nav-center-actions">
-        <button id="mode-academy-btn" class="mode-btn active">
-          <span>🎓</span> Academy Lessons
-        </button>
-        <button id="mode-sandbox-btn" class="mode-btn">
-          <span>⚡</span> Free Sandbox
-        </button>
-      </div>
-
-      <!-- Progression Stats -->
-      <div class="nav-stats">
-        <div class="xp-counter">
-          <svg class="xp-icon" viewBox="0 0 24 24">
-            <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z"/>
-          </svg>
-          <span id="nav-xp-text">0 XP</span>
-        </div>
-        <div class="level-badge">
-          Rank: <strong id="nav-rank-text">Novice</strong>
-        </div>
-        <button id="reset-lesson-btn" class="nav-btn" title="Reset this lesson to starting state">
-          <span>↺</span> Reset
-        </button>
-      </div>
-    </header>
-
-    <!-- Main Workspace Grid -->
-    <main class="workspace-grid">
-      
-      <!-- LEFT PANE: Academy Lessons & Missions -->
-      <aside class="pane lesson-pane" id="lesson-pane">
-        <div class="pane-header">
-          <div class="pane-title">
-            <span class="icon">📖</span> Lesson Guide
-          </div>
-          <div class="pane-actions">
-            <select id="lesson-select" class="lesson-selector-dropdown">
-              <!-- Dynamically populated -->
-            </select>
-          </div>
-        </div>
-
-        <div class="pane-content">
-          <!-- Lesson Card -->
-          <div class="lesson-header-card">
-            <span id="lesson-category" class="lesson-category-tag">Git Basics</span>
-            <h2 id="lesson-title" class="lesson-headline">Loading lesson...</h2>
-            <p id="lesson-desc" class="lesson-description">Please wait while the curriculum loads.</p>
-            
-            <div class="lesson-step-tracker">
-              <span id="lesson-progress-text">0 / 1 Completed</span>
-              <span id="lesson-xp-tag" style="color: var(--signal);">+50 XP</span>
-            </div>
-            <div class="progress-bar-container">
-              <div id="lesson-progress-bar" class="progress-bar-fill"></div>
-            </div>
-          </div>
-
-          <!-- Concept Box -->
-          <div class="concept-box">
-            <div id="concept-title" class="concept-title">
-              <span>💡</span> Key Concept
-            </div>
-            <p id="concept-text" style="font-size: 12.5px; color: var(--text-muted); line-height: 1.5;">
-              Git tracks file snapshots cleanly across transitions.
-            </p>
-            
-            <div class="git-flow-diagram">
-              <div class="flow-stage" id="flow-stage-work">Working Tree</div>
-              <div class="flow-arrow">→</div>
-              <div class="flow-stage" id="flow-stage-index">Staging Area</div>
-              <div class="flow-arrow">→</div>
-              <div class="flow-stage" id="flow-stage-repo">Repository</div>
-            </div>
-          </div>
-
-          <!-- Mission Tasks -->
-          <div class="mission-box">
-            <div class="mission-title">
-              <span>🎯</span> Mission Objectives
-            </div>
-            <ul id="task-list" class="task-list">
-              <!-- Dynamically populated -->
-            </ul>
-          </div>
-
-          <!-- Hint Ladder -->
-          <div class="hint-ladder">
-            <button id="hint-btn" class="hint-trigger-btn">
-              <span>💡 Need a hint?</span>
-              <span id="hint-counter">0 / 2</span>
-            </button>
-            <div id="hint-container">
-              <!-- Dynamically populated hints -->
-            </div>
-          </div>
-        </div>
-      </aside>
-
-      <!-- MIDDLE CENTER: File Explorer, Code Editor, and Terminal -->
-      <section class="center-workspace">
-        
-        <!-- TOP: File Explorer & Code Editor -->
-        <div class="editor-pane">
-          <!-- File Explorer Sidebar -->
-          <div class="file-tree-sidebar">
-            <div class="file-tree-header">
-              <span>Explorer</span>
-              <button id="new-file-btn" class="file-action-btn" title="Create new file">+ File</button>
-            </div>
-            <ul id="file-tree-list" class="file-tree-list">
-              <!-- Dynamically populated -->
-            </ul>
-          </div>
-
-          <!-- Code Editor Area -->
-          <div class="file-editor-area">
-            <div class="editor-tabs" id="editor-tabs">
-              <!-- Dynamically populated -->
-            </div>
-            <textarea id="code-textarea" class="code-textarea" spellcheck="false" placeholder="Write code here..."></textarea>
-            <div class="editor-footer">
-              <span id="editor-status">UTF-8 · Ready</span>
-              <button id="save-file-btn" class="save-file-btn">Save (Ctrl+S)</button>
-            </div>
-          </div>
-        </div>
-
-        <!-- BOTTOM: Interactive Virtual Terminal -->
-        <div class="terminal-pane">
-          <div class="terminal-header">
-            <div class="terminal-title-group">
-              <div class="terminal-traffic-lights">
-                <div class="traffic-light red"></div>
-                <div class="traffic-light yellow"></div>
-                <div class="traffic-light green"></div>
-              </div>
-              <span class="terminal-title">bash — virtual git session</span>
-            </div>
-            <button id="clear-term-btn" class="quick-cmd-chip" style="font-size:10px;">Clear Output</button>
-          </div>
-
-          <!-- Quick Actions Bar -->
-          <div class="quick-commands-bar">
-            <span style="font-size: 10px; color: var(--text-dim); text-transform: uppercase; margin-right: 4px;">Quick:</span>
-            <button class="quick-cmd-chip" data-cmd="git status">git status</button>
-            <button class="quick-cmd-chip" data-cmd="git add .">git add .</button>
-            <button class="quick-cmd-chip" data-cmd='git commit -m "Update"'>git commit</button>
-            <button class="quick-cmd-chip" data-cmd="git log --oneline">git log</button>
-            <button class="quick-cmd-chip" data-cmd="git branch">git branch</button>
-            <button class="quick-cmd-chip" data-cmd="git switch main">switch main</button>
-            <button class="quick-cmd-chip" data-cmd="git diff">git diff</button>
-          </div>
-
-          <!-- Terminal Output Log -->
-          <div id="terminal-output" class="terminal-output"></div>
-
-          <!-- Terminal Input Row -->
-          <div class="terminal-input-row">
-            <span class="terminal-prompt-symbol">❯</span>
-            <input type="text" id="terminal-input" class="terminal-input" placeholder="Type a Git command (e.g. git status, git add .)..." autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" autofocus />
-          </div>
-        </div>
-
-      </section>
-
-      <!-- RIGHT PANE: Real-time SVG Git Graph Visualizer -->
-      <aside class="pane graph-pane">
-        <div class="pane-header">
-          <div class="pane-title">
-            <span class="icon">🌿</span> Visual Git Graph
-          </div>
-          <div class="pane-actions">
-            <span style="font-family: var(--font-mono); font-size: 11px; color: var(--text-muted);">Real-time Sync</span>
-          </div>
-        </div>
-
-        <div class="graph-canvas-container" id="graph-container">
-          <!-- Dynamically populated SVG graph -->
-        </div>
-
-        <div class="legend-bar">
-          <div class="legend-item">
-            <div class="legend-dot dot-commit"></div>
-            <span>Commit</span>
-          </div>
-          <div class="legend-item">
-            <div class="legend-dot dot-head"></div>
-            <span>HEAD</span>
-          </div>
-          <div class="legend-item">
-            <div class="legend-dot dot-remote"></div>
-            <span>Remote</span>
-          </div>
-        </div>
-      </aside>
-
-    </main>
-
-    <!-- Mission Success Modal -->
-    <div id="success-modal" class="modal-backdrop">
-      <div class="modal-card">
-        <div class="modal-success-radar">
-          <svg viewBox="0 0 140 140">
-            <circle cx="70" cy="70" r="66" fill="none" stroke="#4FAE8A" stroke-width="2"/>
-            <circle cx="70" cy="70" r="44" fill="none" stroke="#4FAE8A" stroke-width="1.5" stroke-dasharray="4,4"/>
-            <circle cx="70" cy="70" r="22" fill="none" stroke="#4FAE8A" stroke-width="1.5"/>
-            <path d="M 45 70 L 62 88 L 96 52" fill="none" stroke="#4FAE8A" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </div>
-        <h3 class="modal-title">Mission Accomplished!</h3>
-        <p id="modal-desc" class="modal-body">
-          You've mastered this concept and unlocked new Git capabilities.
-        </p>
-        <div class="modal-actions">
-          <button id="modal-next-btn" class="nav-btn btn-primary" style="padding: 10px 24px; font-size: 14px;">
-            Continue to Next Lesson →
-          </button>
-        </div>
+        <div class="brand-subtitle">Interactive Git &amp; GitHub Playground</div>
       </div>
     </div>
 
+    <!-- Mode Switcher -->
+    <div class="nav-center-actions">
+      <button id="mode-academy-btn" class="mode-btn active">
+        <span>🎓</span> Academy
+      </button>
+      <button id="mode-sandbox-btn" class="mode-btn">
+        <span>⚡</span> Sandbox
+      </button>
+    </div>
+
+    <!-- Right controls -->
+    <div class="nav-right">
+      <!-- Font-size control -->
+      <div class="font-size-control" title="Adjust font size across all panels">
+        <label for="font-size-slider">A</label>
+        <input id="font-size-slider" type="range" min="0.8" max="1.5" step="0.05" value="1" aria-label="Font size">
+        <span id="font-size-value" class="font-size-value">14px</span>
+      </div>
+
+      <!-- Panel toggles -->
+      <button id="toggle-lesson-btn" class="panel-toggle-btn active" title="Toggle Lesson Panel">◧</button>
+      <button id="toggle-graph-btn"  class="panel-toggle-btn active" title="Toggle Graph Panel">◨</button>
+
+      <!-- XP -->
+      <div class="xp-counter">
+        ⭐ <span id="nav-xp-text">0 XP</span>
+      </div>
+
+      <div class="level-badge">Rank: <strong id="nav-rank-text">Novice</strong></div>
+
+      <button id="reset-lesson-btn" class="nav-btn" title="Reset current lesson">↺ Reset</button>
+    </div>
+
+  </header>
+
+  <!-- ═══ WORKSPACE GRID ═══ -->
+  <main class="workspace-grid" id="workspace-grid">
+
+    <!-- ── LEFT: Lesson Pane ── -->
+    <aside class="pane lesson-pane" id="lesson-pane">
+      <div class="pane-header">
+        <div class="pane-title">
+          <span class="icon">📖</span> Lesson Guide
+        </div>
+        <div class="pane-actions">
+          <select id="lesson-select" class="lesson-selector-dropdown"></select>
+        </div>
+      </div>
+
+      <div class="pane-content">
+        <!-- Lesson header card -->
+        <div class="lesson-header-card">
+          <span id="lesson-category" class="lesson-category-tag">Git Basics</span>
+          <h1 id="lesson-title" class="lesson-headline">Loading…</h1>
+          <p  id="lesson-desc"  class="lesson-description">Please wait while the curriculum loads.</p>
+          <div class="lesson-step-tracker">
+            <span id="lesson-progress-text">0 / 1 Completed</span>
+            <span id="lesson-xp-tag" style="color: var(--accent-light); font-family: var(--font-mono); font-size: var(--fs-xs);">+50 XP</span>
+          </div>
+          <div class="progress-bar-container">
+            <div id="lesson-progress-bar" class="progress-bar-fill"></div>
+          </div>
+        </div>
+
+        <!-- Concept box -->
+        <div class="concept-box">
+          <div id="concept-title" class="concept-title"><span>💡</span> Key Concept</div>
+          <p id="concept-text" style="font-size: var(--fs-sm); color: var(--text-muted); line-height: 1.6;">
+            Git tracks project snapshots across three zones.
+          </p>
+          <div class="git-flow-diagram">
+            <div class="flow-stage" id="flow-stage-work">Working Tree</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-stage" id="flow-stage-index">Staging Area</div>
+            <div class="flow-arrow">→</div>
+            <div class="flow-stage" id="flow-stage-repo">Repository</div>
+          </div>
+        </div>
+
+        <!-- Mission tasks -->
+        <div class="mission-box">
+          <div class="mission-title"><span>🎯</span> Mission Objectives</div>
+          <ul id="task-list" class="task-list"></ul>
+        </div>
+
+        <!-- Hint ladder -->
+        <div class="hint-ladder">
+          <button id="hint-btn" class="hint-trigger-btn">
+            <span>💡 Need a hint?</span>
+            <span id="hint-counter" style="font-family: var(--font-mono); font-size: var(--fs-xs);">0 / 0</span>
+          </button>
+          <div id="hint-container"></div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ── CENTER: Editor + Terminal ── -->
+    <section class="center-workspace">
+
+      <!-- Top: File Explorer + Code Editor -->
+      <div class="editor-pane">
+        <div class="file-tree-sidebar">
+          <div class="file-tree-header">
+            <span>Explorer</span>
+            <button id="new-file-btn" class="file-action-btn" title="New file">+ File</button>
+          </div>
+          <ul id="file-tree-list" class="file-tree-list"></ul>
+        </div>
+
+        <div class="file-editor-area">
+          <div class="editor-tabs" id="editor-tabs"></div>
+          <textarea id="code-textarea" class="code-textarea"
+            spellcheck="false" autocomplete="off" autocorrect="off"
+            placeholder="// Write code here, or create a file in the explorer"></textarea>
+          <div class="editor-footer">
+            <span id="editor-status">UTF-8 · Ready</span>
+            <button id="save-file-btn" class="save-file-btn">💾 Save (Ctrl+S)</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Bottom: Terminal -->
+      <div class="terminal-pane">
+        <div class="terminal-header">
+          <div class="terminal-title-group">
+            <div class="terminal-traffic-lights">
+              <div class="traffic-light red"></div>
+              <div class="traffic-light yellow"></div>
+              <div class="traffic-light green"></div>
+            </div>
+            <span class="terminal-title">bash — gitpulse virtual session</span>
+          </div>
+          <button id="clear-term-btn" class="quick-cmd-chip" style="padding: 2px 10px;">⌫ Clear</button>
+        </div>
+
+        <!-- Quick commands bar -->
+        <div class="quick-commands-bar">
+          <span style="font-size: var(--fs-xs); color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-right: 4px; white-space:nowrap;">Quick:</span>
+          <button class="quick-cmd-chip" data-cmd="git status">git status</button>
+          <button class="quick-cmd-chip" data-cmd="git add .">git add .</button>
+          <button class="quick-cmd-chip" data-cmd='git commit -m "Update"'>git commit</button>
+          <button class="quick-cmd-chip" data-cmd="git log --oneline">git log</button>
+          <button class="quick-cmd-chip" data-cmd="git branch">git branch</button>
+          <button class="quick-cmd-chip" data-cmd="git switch main">switch main</button>
+          <button class="quick-cmd-chip" data-cmd="git diff">git diff</button>
+          <button class="quick-cmd-chip" data-cmd="ls">ls</button>
+        </div>
+
+        <div id="terminal-output" class="terminal-output"></div>
+
+        <div class="terminal-input-row">
+          <span class="terminal-prompt-symbol">❯</span>
+          <input type="text" id="terminal-input" class="terminal-input"
+            placeholder="Type a Git command…"
+            autocomplete="off" autocorrect="off" autocapitalize="off"
+            spellcheck="false" autofocus id="terminal-input-field">
+        </div>
+      </div>
+
+    </section>
+
+    <!-- ── RIGHT: Git Graph ── -->
+    <aside class="pane graph-pane" id="graph-pane">
+      <div class="pane-header">
+        <div class="pane-title"><span class="icon">🌿</span> Git Graph</div>
+        <div class="pane-actions">
+          <span style="font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-dim);">live</span>
+          <span style="width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;box-shadow: 0 0 6px var(--ok-glow);"></span>
+        </div>
+      </div>
+
+      <div class="graph-canvas-container" id="graph-container"></div>
+
+      <div class="legend-bar">
+        <div class="legend-item"><div class="legend-dot dot-commit"></div><span>Commit</span></div>
+        <div class="legend-item"><div class="legend-dot dot-head"></div><span>HEAD</span></div>
+        <div class="legend-item"><div class="legend-dot dot-remote"></div><span>Remote</span></div>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- ═══ SUCCESS MODAL ═══ -->
+  <div id="success-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card">
+      <div class="modal-success-icon">🎉</div>
+      <h2 class="modal-title">Mission Complete!</h2>
+      <p id="modal-desc" class="modal-body">You've mastered this concept and earned XP!</p>
+      <div class="modal-actions">
+        <button id="modal-next-btn" class="nav-btn btn-primary" style="padding: 10px 24px; font-size: var(--fs-base);">
+          Continue to Next Lesson →
+        </button>
+      </div>
+    </div>
   </div>
 
-  <!-- Application Bootstrap -->
-  <script type="module" src="./src/app.js"></script>
+</div>
+
+<script type="module" src="./src/app.js"></script>
+
+<!-- Font size + panel toggle controller (inline for immediate effect) -->
+<script>
+  // Font size slider
+  const slider = document.getElementById('font-size-slider');
+  const fsvDisplay = document.getElementById('font-size-value');
+
+  function applyFontScale(val) {
+    const scale = parseFloat(val);
+    document.documentElement.style.setProperty('--fs-scale', scale);
+    const basePx = Math.round(14 * scale);
+    fsvDisplay.textContent = basePx + 'px';
+    try { localStorage.setItem('gitpulse_font_scale', val); } catch(e) {}
+  }
+
+  // Restore saved scale
+  try {
+    const saved = localStorage.getItem('gitpulse_font_scale');
+    if (saved) { slider.value = saved; applyFontScale(saved); }
+  } catch(e) {}
+
+  slider.addEventListener('input', e => applyFontScale(e.target.value));
+
+  // Panel toggles
+  const grid = document.getElementById('workspace-grid');
+  const lessonBtn = document.getElementById('toggle-lesson-btn');
+  const graphBtn  = document.getElementById('toggle-graph-btn');
+
+  lessonBtn.addEventListener('click', () => {
+    grid.classList.toggle('lesson-collapsed');
+    lessonBtn.classList.toggle('active');
+  });
+
+  graphBtn.addEventListener('click', () => {
+    grid.classList.toggle('graph-collapsed');
+    graphBtn.classList.toggle('active');
+  });
+</script>
+
 </body>
 </html>

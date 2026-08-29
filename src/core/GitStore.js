@@ -13,7 +13,7 @@ export class GitCommit {
    * @param {number} params.timestamp
    * @param {Object.<string, string>} params.treeSnapshot - Map of path -> content
    */
-  constructor({ hash, parents = [], message, author = 'Dev <dev@rasid.local>', timestamp = Date.now(), treeSnapshot = {} }) {
+  constructor({ hash, parents = [], message, author = 'Developer <dev@gitpulse.dev>', timestamp = Date.now(), treeSnapshot = {} }) {
     this.hash = hash;
     this.parents = parents;
     this.message = message;

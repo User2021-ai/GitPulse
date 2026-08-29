@@ -48,7 +48,7 @@ export class GitRepository {
     this.notifyChange('init');
     return {
       success: true,
-      message: `Initialized empty Git repository in /virtual-repo/.git/`
+      message: `Initialized empty Git repository in ~/repo/.git/`
     };
   }
 

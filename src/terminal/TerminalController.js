@@ -50,8 +50,8 @@ export class TerminalController {
   }
 
   printWelcome() {
-    this.appendLine(`\x1b[38;2;242;166;90m●\x1b[0m Welcome to \x1b[1mRasid Git Virtual Terminal\x1b[0m`);
-    this.appendLine(`Type \x1b[36mgit status\x1b[0m, \x1b[36mgit init\x1b[0m, or \x1b[33mhelp\x1b[0m for guidance.`);
+    this.appendLine(`\x1b[36m█ GitPulse Virtual Terminal — Interactive Git Engine v1.0\x1b[0m`);
+    this.appendLine(`Type \x1b[36mgit init\x1b[0m to start a repository, or \x1b[33mhelp\x1b[0m to see all commands.`);
     this.appendLine('');
   }
 
