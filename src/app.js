@@ -158,9 +158,24 @@ class App {
 
     confirmBtn?.addEventListener('click', () => {
       resetModal.classList.remove('open');
-      this.lessonEngine.resetProgressAndXP();
-      this.terminal.appendLine('\x1b[33m↺ Lesson state and XP have been reset to 0 XP.\x1b[0m');
-      this.handleRepoChange('reset');
+
+      if (this.currentMode === 'sandbox') {
+        // Reset the sandbox repo/graph back to its own blank starting point —
+        // NOT to whatever Academy lesson happens to be loaded underneath.
+        this.repo.resetAll();
+        this.repo.init('main');
+        this.repo.fs.writeFile('index.js', '// Welcome to the GitPulse Free Sandbox!\n// Experiment with any Git command below.\n\nconsole.log("Hello, Git!");');
+        this.repo.fs.writeFile('README.md', '# My Project\n\nA sandbox repository to experiment with Git.\n');
+        const outputEl = document.getElementById('terminal-output');
+        if (outputEl) outputEl.innerHTML = '';
+        this.terminal.appendLine('\x1b[33m↺ Sandbox has been reset.\x1b[0m');
+        this.terminal.appendLine('\x1b[32m⚡ GitPulse Free Sandbox ready — experiment freely!\x1b[0m');
+        this.handleRepoChange('sandbox');
+      } else {
+        this.lessonEngine.resetProgressAndXP();
+        this.terminal.appendLine('\x1b[33m↺ Lesson state and XP have been reset to 0 XP.\x1b[0m');
+        this.handleRepoChange('reset');
+      }
     });
   }
 
