@@ -1,0 +1,108 @@
+/* Rasid Design System & Core Theme Tokens */
+:root {
+  --bg: #0B0F1A;
+  --bg-deep: #070A12;
+  --surface: #131A29;
+  --surface-2: #1B2436;
+  --surface-3: #232F46;
+  --line: #253046;
+  --line-focus: #3D4E70;
+  
+  --text: #E9E7E0;
+  --text-muted: #8A93AC;
+  --text-dim: #5C657E;
+  
+  --signal: #F2A65A;
+  --signal-dim: #C9863F;
+  --signal-glow: rgba(242, 166, 90, 0.25);
+  --signal-bg: rgba(242, 166, 90, 0.12);
+  
+  --critical: #E5484D;
+  --critical-glow: rgba(229, 72, 77, 0.25);
+  --critical-bg: rgba(229, 72, 77, 0.12);
+  
+  --ok: #4FAE8A;
+  --ok-glow: rgba(79, 174, 138, 0.25);
+  --ok-bg: rgba(79, 174, 138, 0.12);
+  
+  --info: #38BDF8;
+  --info-glow: rgba(56, 189, 248, 0.25);
+  --info-bg: rgba(56, 189, 248, 0.12);
+  
+  --purple: #A78BFA;
+  --purple-bg: rgba(167, 139, 250, 0.12);
+
+  --font-display: 'Cairo', system-ui, -apple-system, sans-serif;
+  --font-body: 'IBM Plex Sans Arabic', 'Inter', system-ui, -apple-system, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Fira Code', Consolas, monospace;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+  --radius-full: 9999px;
+  
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+  --shadow-lg: 0 16px 40px rgba(0, 0, 0, 0.6);
+  --shadow-glow: 0 0 25px var(--signal-glow);
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  line-height: 1.6;
+  min-height: 100vh;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar {
+  width: 7px;
+  height: 7px;
+}
+::-webkit-scrollbar-track {
+  background: var(--bg);
+}
+::-webkit-scrollbar-thumb {
+  background: var(--line);
+  border-radius: var(--radius-full);
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--line-focus);
+}
+
+/* Radar Sweep Keyframes */
+@keyframes radarSweep {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes radarPulse {
+  0%, 100% { opacity: 0.3; transform: scale(0.95); }
+  50% { opacity: 1; transform: scale(1.05); }
+}
+
+@keyframes nodeAppear {
+  0% { transform: scale(0); opacity: 0; }
+  70% { transform: scale(1.15); }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@keyframes glowPulse {
+  0%, 100% { box-shadow: 0 0 10px var(--signal-glow); }
+  50% { box-shadow: 0 0 22px var(--signal-glow), 0 0 5px var(--signal); }
+}
+
+@keyframes flashSuccess {
+  0% { background-color: var(--ok-bg); }
+  100% { background-color: transparent; }
+}
