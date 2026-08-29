@@ -19,11 +19,19 @@ export function registerAllCommands(registry) {
           '  git branch [-a] [name] List or create branch',
           '  git switch [-c] <name> Switch branch',
           '  git merge <branch>     Merge branch into current HEAD',
-          '  git diff               Show unstaged differences',
-          '  git restore <file>     Discard uncommitted changes',
+          '  git diff [--staged]    Show unstaged or staged differences',
+          '  git restore <file>     Discard uncommitted changes or unstage',
+          '  git reset [--hard/soft]Reset HEAD or unstage files',
+          '  git revert <hash>      Safely undo a commit in history',
           '  git stash [pop/list]   Stash temporary work',
+          '  git tag [-a name -m]   Create or list tags',
+          '  git reflog             Show history of HEAD movements',
+          '  git rebase <branch>    Rebase current branch onto target',
+          '  git cherry-pick <hash> Apply commit onto current branch',
           '  git remote add <n> <u> Add remote tracking server',
+          '  git fetch [remote]     Fetch changes from remote',
           '  git push origin main   Push to remote',
+          '  git pull origin main   Pull and integrate remote changes',
           '  ls                     List files in working directory',
           '  cat <file>             Print file contents',
           '  touch <file>           Create empty file',
@@ -93,7 +101,7 @@ export function registerAllCommands(registry) {
       const lines = [];
 
       if (status.isDetached) {
-        lines.push(`HEAD detached at ${status.headCommit.slice(0, 7)}`);
+        lines.push(`HEAD detached at ${status.headCommit ? status.headCommit.slice(0, 7) : 'unknown'}`);
       } else {
         lines.push(`On branch ${status.branch}`);
       }
@@ -194,7 +202,19 @@ export function registerAllCommands(registry) {
   registry.register('git_log', {
     execute(repo, args) {
       if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
-      const headHash = repo.refs.getHeadCommit();
+
+      const targetBranchOrCommit = args.find(a => !a.startsWith('-'));
+      let headHash = null;
+
+      if (targetBranchOrCommit) {
+        headHash = repo.refs.getBranchCommit(targetBranchOrCommit) || repo.objects.getCommit(targetBranchOrCommit)?.hash;
+        if (!headHash) {
+          return { success: false, output: `fatal: ambiguous argument '${targetBranchOrCommit}': unknown revision or path` };
+        }
+      } else {
+        headHash = repo.refs.getHeadCommit();
+      }
+
       if (!headHash) return { success: false, output: 'fatal: your current branch does not have any commits yet' };
 
       const oneline = args.includes('--oneline');
@@ -215,7 +235,7 @@ export function registerAllCommands(registry) {
       if (oneline) {
         const lines = commits.map((c, idx) => {
           let branchIndicator = '';
-          if (idx === 0) {
+          if (idx === 0 && !targetBranchOrCommit) {
             const b = repo.refs.currentBranch;
             branchIndicator = b ? ` \x1b[36m(HEAD -> ${b})\x1b[0m` : ` \x1b[36m(HEAD)\x1b[0m`;
           }
@@ -354,19 +374,32 @@ export function registerAllCommands(registry) {
   });
 
   registry.register('git_diff', {
-    execute(repo) {
+    execute(repo, args = []) {
       if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+      const isStaged = args.includes('--staged') || args.includes('--cached');
       const status = repo.getStatus();
       const lines = [];
 
-      for (const f of status.modifiedNotStaged) {
-        lines.push(`diff --git a/${f} b/${f}`);
-        lines.push(`--- a/${f}`);
-        lines.push(`+++ b/${f}`);
-        const stagedOrHead = repo.index.entries.get(f)?.content ?? repo.getHeadSnapshot()[f] ?? '';
-        const working = repo.fs.readFile(f) || '';
-        lines.push(`\x1b[31m- ${stagedOrHead.replace(/\n/g, '\n- ')}\x1b[0m`);
-        lines.push(`\x1b[32m+ ${working.replace(/\n/g, '\n+ ')}\x1b[0m`);
+      if (isStaged) {
+        const headSnapshot = repo.getHeadSnapshot();
+        for (const [path, entry] of repo.index.entries) {
+          const headContent = headSnapshot[path] || '';
+          lines.push(`diff --git a/${path} b/${path}`);
+          lines.push(`--- a/${path}`);
+          lines.push(`+++ b/${path}`);
+          if (headContent) lines.push(`\x1b[31m- ${headContent.replace(/\n/g, '\n- ')}\x1b[0m`);
+          lines.push(`\x1b[32m+ ${entry.content.replace(/\n/g, '\n+ ')}\x1b[0m`);
+        }
+      } else {
+        for (const f of status.modifiedNotStaged) {
+          lines.push(`diff --git a/${f} b/${f}`);
+          lines.push(`--- a/${f}`);
+          lines.push(`+++ b/${f}`);
+          const stagedOrHead = repo.index.entries.get(f)?.content ?? repo.getHeadSnapshot()[f] ?? '';
+          const working = repo.fs.readFile(f) || '';
+          lines.push(`\x1b[31m- ${stagedOrHead.replace(/\n/g, '\n- ')}\x1b[0m`);
+          lines.push(`\x1b[32m+ ${working.replace(/\n/g, '\n+ ')}\x1b[0m`);
+        }
       }
 
       if (lines.length === 0) return { success: true, output: '' };
@@ -401,6 +434,184 @@ export function registerAllCommands(registry) {
     }
   });
 
+  registry.register('git_reset', {
+    execute(repo, args) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+
+      let mode = 'mixed';
+      if (args.includes('--hard')) mode = 'hard';
+      else if (args.includes('--soft')) mode = 'soft';
+
+      const target = args.find(a => !a.startsWith('--')) || 'HEAD';
+
+      // Check if resetting individual file (unstage) e.g., git reset HEAD <file> or git reset <file>
+      const fileArgs = args.filter(a => !a.startsWith('--') && a !== 'HEAD');
+      if (fileArgs.length > 0 && repo.fs.exists(fileArgs[0])) {
+        for (const f of fileArgs) {
+          repo.index.unstage(f);
+        }
+        return { success: true, output: `Unstaged changes for ${fileArgs.join(', ')}` };
+      }
+
+      try {
+        const res = repo.reset(target, mode);
+        const short = res.targetHash ? res.targetHash.slice(0, 7) : 'HEAD';
+        return {
+          success: true,
+          output: `HEAD is now at ${short} ${res.targetCommit ? res.targetCommit.message : ''}`
+        };
+      } catch (err) {
+        return { success: false, output: err.message };
+      }
+    }
+  });
+
+  registry.register('git_revert', {
+    execute(repo, args) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+      if (args.length === 0) return { success: false, output: 'usage: git revert <commit-hash>' };
+
+      try {
+        const revertCommit = repo.revert(args[0]);
+        return {
+          success: true,
+          output: `[${repo.refs.currentBranch} ${revertCommit.shortHash}] ${revertCommit.message}\n 1 file changed`
+        };
+      } catch (err) {
+        return { success: false, output: err.message };
+      }
+    }
+  });
+
+  registry.register('git_stash', {
+    execute(repo, args) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+
+      const sub = args[0] || 'push';
+
+      if (sub === 'pop') {
+        try {
+          const entry = repo.stashPop();
+          return {
+            success: true,
+            output: `On branch ${repo.refs.currentBranch}\nDropped refs/stash@{0} (${entry.message})`
+          };
+        } catch (err) {
+          return { success: false, output: err.message };
+        }
+      }
+
+      if (sub === 'list') {
+        if (repo.stashStack.length === 0) return { success: true, output: '' };
+        const lines = repo.stashStack.map((s, idx) => `stash@{${idx}}: ${s.message}`);
+        return { success: true, output: lines.reverse().join('\n') };
+      }
+
+      if (sub === 'clear') {
+        repo.stashStack = [];
+        return { success: true, output: '' };
+      }
+
+      // Default stash or stash push
+      try {
+        const msg = repo.stash(args.slice(1).join(' '));
+        return {
+          success: true,
+          output: `Saved working directory and index state "${msg}"`
+        };
+      } catch (err) {
+        return { success: false, output: err.message };
+      }
+    }
+  });
+
+  registry.register('git_tag', {
+    execute(repo, args) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+
+      if (args.length === 0) {
+        const tags = repo.refs.listTags();
+        return { success: true, output: tags.join('\n') };
+      }
+
+      let name = '';
+      let message = null;
+
+      for (let i = 0; i < args.length; i++) {
+        if (args[i] === '-a' || args[i] === '--annotate') {
+          name = args[i + 1] || '';
+          i++;
+        } else if (args[i] === '-m' || args[i] === '--message') {
+          message = args[i + 1] || '';
+          i++;
+        } else if (!name && !args[i].startsWith('-')) {
+          name = args[i];
+        }
+      }
+
+      if (!name) return { success: false, output: 'fatal: tag name required' };
+
+      try {
+        repo.tag(name, message);
+        return { success: true, output: '' };
+      } catch (err) {
+        return { success: false, output: err.message };
+      }
+    }
+  });
+
+  registry.register('git_reflog', {
+    execute(repo) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+      const entries = repo.objects.getReflog();
+      if (entries.length === 0) return { success: true, output: '' };
+
+      const lines = entries.map((e, idx) => {
+        return `\x1b[33m${e.shortHash}\x1b[0m HEAD@{${idx}}: ${e.action}: ${e.message}`;
+      });
+      return { success: true, output: lines.join('\n') };
+    }
+  });
+
+  registry.register('git_rebase', {
+    execute(repo, args) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+      if (args.length === 0) return { success: false, output: 'fatal: target branch required for rebase' };
+
+      try {
+        const res = repo.rebase(args[0]);
+        if (res.type === 'up-to-date') {
+          return { success: true, output: `Current branch ${repo.refs.currentBranch} is up to date.` };
+        }
+        return {
+          success: true,
+          output: `Successfully rebased and updated refs/heads/${repo.refs.currentBranch}.`
+        };
+      } catch (err) {
+        return { success: false, output: err.message };
+      }
+    }
+  });
+
+  registry.register('git_cherry-pick', {
+    execute(repo, args) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+      if (args.length === 0) return { success: false, output: 'usage: git cherry-pick <commit-hash>' };
+
+      try {
+        const cherryCommit = repo.cherryPick(args[0]);
+        return {
+          success: true,
+          output: `[${repo.refs.currentBranch} ${cherryCommit.shortHash}] ${cherryCommit.message}\n 1 file changed`
+        };
+      } catch (err) {
+        return { success: false, output: err.message };
+      }
+    }
+  });
+  // Also register cherry_pick
+  registry.register('git_cherry_pick', registry.commands.get('git_cherry-pick'));
+
   registry.register('git_remote', {
     execute(repo, args) {
       if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
@@ -426,24 +637,49 @@ export function registerAllCommands(registry) {
     }
   });
 
+  registry.register('git_fetch', {
+    execute(repo, args) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+      const remote = args[0] || 'origin';
+      if (!repo.remotes.has(remote) && repo.remotes.size === 0) {
+        return { success: false, output: `fatal: '${remote}' does not appear to be a git repository` };
+      }
+
+      // If simulated simulator is attached on window or repo
+      if (repo.simulator) {
+        repo.simulator.syncToLocalTracking(remote);
+      }
+
+      repo.notifyChange('fetch');
+      return {
+        success: true,
+        output: `From ${repo.remotes.get(remote) || 'origin'}\n * [new branch]      main       -> ${remote}/main`
+      };
+    }
+  });
+
   registry.register('git_push', {
     execute(repo, args) {
       if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
       if (repo.remotes.size === 0) {
         return { success: false, output: 'fatal: No configured push destination.\nUse "git remote add <name> <url>" first.' };
       }
-      const remote = args.find(a => !a.startsWith('-')) || 'origin';
-      const branch = repo.refs.currentBranch || 'main';
-      const headHash = repo.refs.getHeadCommit();
+      const nonFlags = args.filter(a => !a.startsWith('-'));
+      const remote = nonFlags[0] || 'origin';
+      const targetBranch = nonFlags[1] || repo.refs.currentBranch || 'main';
+      const branchCommitHash = repo.refs.getBranchCommit(targetBranch) || repo.refs.getHeadCommit();
 
-      if (!headHash) return { success: false, output: 'error: src refspec main does not match any (no commits to push)' };
+      if (!branchCommitHash) return { success: false, output: `error: src refspec ${targetBranch} does not match any (no commits to push)` };
 
-      repo.refs.remoteTracking.set(`${remote}/${branch}`, headHash);
+      repo.refs.remoteTracking.set(`${remote}/${targetBranch}`, branchCommitHash);
+      if (repo.simulator) {
+        repo.simulator.recordPush(remote, targetBranch, branchCommitHash);
+      }
       repo.notifyChange('push');
 
       return {
         success: true,
-        output: `Enumerating objects: 4, done.\nWriting objects: 100% (4/4), done.\nTo ${repo.remotes.get(remote) || 'origin'}\n * [new branch]      ${branch} -> ${branch}`
+        output: `Enumerating objects: 4, done.\nWriting objects: 100% (4/4), done.\nTo ${repo.remotes.get(remote) || 'origin'}\n * [new branch]      ${targetBranch} -> ${targetBranch}`
       };
     }
   });
@@ -472,3 +708,4 @@ export function registerAllCommands(registry) {
     }
   });
 }
+

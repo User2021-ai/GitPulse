@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>GitPulse — Interactive Git & GitHub Learning Platform</title>
+  <title>GitPulse: Interactive Git & GitHub Learning Platform</title>
   <meta name="description" content="Master Git and GitHub visually with an interactive virtual terminal, real-time SVG graph visualizer, and guided missions. Learn Git by doing.">
 
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,7 +56,7 @@
       </div>
     </div>
 
-    <!-- Mode Switcher -->
+    <!-- Mode Switcher & Guide -->
     <div class="nav-center-actions">
       <button id="mode-academy-btn" class="mode-btn active">
         <span>🎓</span> Academy
@@ -64,14 +64,24 @@
       <button id="mode-sandbox-btn" class="mode-btn">
         <span>⚡</span> Sandbox
       </button>
+      <button id="nav-guide-btn" class="mode-btn guide-btn" title="Full Git Commands Reference Guide">
+        <span>📖</span> Git Reference
+      </button>
+      <button id="nav-glossary-btn" class="mode-btn" title="Command Glossary — command on the left, meaning on the right">
+        <span>📋</span> Glossary
+      </button>
+      <button id="nav-cheatsheet-btn" class="mode-btn" title="Quick Git Cheatsheet — all commands at a glance">
+        <span>🗒️</span> Cheatsheet
+      </button>
     </div>
 
     <!-- Right controls -->
     <div class="nav-right">
-      <!-- Font-size control -->
-      <div class="font-size-control" title="Adjust font size across all panels">
-        <label for="font-size-slider">A</label>
-        <input id="font-size-slider" type="range" min="0.8" max="1.5" step="0.05" value="1" aria-label="Font size">
+      <!-- Fast Font-size control -->
+      <div class="font-size-control" title="Quickly adjust text size">
+        <button id="font-decrease-btn" class="font-step-btn" title="Decrease font size (A-)">A-</button>
+        <input id="font-size-slider" type="range" min="0.8" max="1.4" step="0.05" value="1" aria-label="Font size">
+        <button id="font-increase-btn" class="font-step-btn" title="Increase font size (A+)">A+</button>
         <span id="font-size-value" class="font-size-value">14px</span>
       </div>
 
@@ -152,8 +162,11 @@
       </div>
     </aside>
 
+    <!-- Resizer Left (Drag to resize Lesson Panel) -->
+    <div class="pane-resizer pane-resizer-left" id="resizer-left" title="Drag left/right to resize lesson panel"></div>
+
     <!-- ── CENTER: Editor + Terminal ── -->
-    <section class="center-workspace">
+    <section class="center-workspace" id="center-workspace">
 
       <!-- Top: File Explorer + Code Editor -->
       <div class="editor-pane">
@@ -167,6 +180,8 @@
 
         <div class="file-editor-area">
           <div class="editor-tabs" id="editor-tabs"></div>
+          <!-- Conflict Alert Banner -->
+          <div id="conflict-alert-banner" class="conflict-alert-banner" style="display: none;"></div>
           <textarea id="code-textarea" class="code-textarea"
             spellcheck="false" autocomplete="off" autocorrect="off"
             placeholder="// Write code here, or create a file in the explorer"></textarea>
@@ -193,15 +208,40 @@
 
         <!-- Quick commands bar -->
         <div class="quick-commands-bar">
-          <span style="font-size: var(--fs-xs); color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-right: 4px; white-space:nowrap;">Quick:</span>
-          <button class="quick-cmd-chip" data-cmd="git status">git status</button>
-          <button class="quick-cmd-chip" data-cmd="git add .">git add .</button>
-          <button class="quick-cmd-chip" data-cmd='git commit -m "Update"'>git commit</button>
-          <button class="quick-cmd-chip" data-cmd="git log --oneline">git log</button>
-          <button class="quick-cmd-chip" data-cmd="git branch">git branch</button>
-          <button class="quick-cmd-chip" data-cmd="git switch main">switch main</button>
-          <button class="quick-cmd-chip" data-cmd="git diff">git diff</button>
-          <button class="quick-cmd-chip" data-cmd="ls">ls</button>
+          <span class="qbar-label">Quick:</span>
+          <!-- Init / Status / Info -->
+          <button class="quick-cmd-chip" data-cmd="git init" title="Initialize repository">init</button>
+          <button class="quick-cmd-chip" data-cmd="git status" title="Working tree status">status</button>
+          <button class="quick-cmd-chip" data-cmd="git log --oneline --graph" title="Compact log">log</button>
+          <button class="quick-cmd-chip" data-cmd="git diff" title="Show unstaged changes">diff</button>
+          <button class="quick-cmd-chip" data-cmd="git diff --staged" title="Show staged changes">diff --staged</button>
+          <!-- Staging / Committing -->
+          <button class="quick-cmd-chip" data-cmd="git add ." title="Stage all changes">add .</button>
+          <button class="quick-cmd-chip" data-cmd='git commit -m "Update"' title="Commit staged">commit</button>
+          <button class="quick-cmd-chip" data-cmd="git commit --amend" title="Amend last commit">amend</button>
+          <!-- Branching -->
+          <button class="quick-cmd-chip" data-cmd="git branch" title="List branches">branch</button>
+          <button class="quick-cmd-chip" data-cmd="git switch -c feature" title="Create & switch branch">switch -c</button>
+          <button class="quick-cmd-chip" data-cmd="git merge feature" title="Merge branch">merge</button>
+          <button class="quick-cmd-chip" data-cmd="git rebase main" title="Rebase onto main">rebase</button>
+          <!-- Remote -->
+          <button class="quick-cmd-chip" data-cmd="git push origin main" title="Push to origin">push</button>
+          <button class="quick-cmd-chip" data-cmd="git pull origin main" title="Pull from origin">pull</button>
+          <button class="quick-cmd-chip" data-cmd="git fetch" title="Fetch remote">fetch</button>
+          <!-- Undoing -->
+          <button class="quick-cmd-chip" data-cmd="git restore ." title="Discard working tree changes">restore</button>
+          <button class="quick-cmd-chip" data-cmd="git reset --soft HEAD~1" title="Undo last commit, keep staged">reset --soft</button>
+          <button class="quick-cmd-chip" data-cmd="git reset --hard HEAD~1" title="Undo & discard last commit">reset --hard</button>
+          <button class="quick-cmd-chip" data-cmd="git revert HEAD" title="Safe revert commit">revert</button>
+          <!-- Stash / Tags -->
+          <button class="quick-cmd-chip" data-cmd="git stash" title="Stash current changes">stash</button>
+          <button class="quick-cmd-chip" data-cmd="git stash pop" title="Pop last stash">stash pop</button>
+          <button class="quick-cmd-chip" data-cmd="git stash list" title="List stashes">stash list</button>
+          <button class="quick-cmd-chip" data-cmd="git tag v1.0.0" title="Create tag">tag</button>
+          <!-- Power -->
+          <button class="quick-cmd-chip" data-cmd="git cherry-pick HEAD" title="Cherry-pick commit">cherry-pick</button>
+          <button class="quick-cmd-chip" data-cmd="git reflog" title="Show reflog">reflog</button>
+          <button class="quick-cmd-chip" data-cmd="ls" title="List files">ls</button>
         </div>
 
         <div id="terminal-output" class="terminal-output"></div>
@@ -209,7 +249,7 @@
         <div class="terminal-input-row">
           <span class="terminal-prompt-symbol">❯</span>
           <input type="text" id="terminal-input" class="terminal-input"
-            placeholder="Type a Git command…"
+            placeholder="Type a Git command… (Press Tab to autocomplete)"
             autocomplete="off" autocorrect="off" autocapitalize="off"
             spellcheck="false" autofocus id="terminal-input-field">
         </div>
@@ -217,31 +257,315 @@
 
     </section>
 
-    <!-- ── RIGHT: Git Graph ── -->
+    <!-- Resizer Right (Drag to resize Graph Panel) -->
+    <div class="pane-resizer pane-resizer-right" id="resizer-right" title="Drag left/right to resize graph panel"></div>
+
+    <!-- ── RIGHT: Git Graph & GitHub Simulator ── -->
     <aside class="pane graph-pane" id="graph-pane">
       <div class="pane-header">
-        <div class="pane-title"><span class="icon">🌿</span> Git Graph</div>
+        <div class="right-pane-tabs">
+          <button id="tab-graph-btn" class="pane-tab-btn active">🌿 Git Graph</button>
+          <button id="tab-github-btn" class="pane-tab-btn">🐙 GitHub Remote</button>
+        </div>
         <div class="pane-actions">
           <span style="font-family: var(--font-mono); font-size: var(--fs-xs); color: var(--text-dim);">live</span>
           <span style="width:7px;height:7px;border-radius:50%;background:var(--ok);display:inline-block;box-shadow: 0 0 6px var(--ok-glow);"></span>
         </div>
       </div>
 
-      <div class="graph-canvas-container" id="graph-container"></div>
+      <!-- Tab 1: Graph Container -->
+      <div id="graph-view-wrapper" class="tab-view-wrapper active">
+        <div class="graph-canvas-container" id="graph-container"></div>
+        
+        <!-- Commit Inspector Drawer -->
+        <div id="commit-inspector" class="commit-inspector-drawer" style="display: none;">
+          <div class="inspector-header">
+            <div class="inspector-title">
+              <span class="icon">🔍</span> Commit Inspector
+            </div>
+            <button id="close-inspector-btn" class="inspector-close-btn" title="Close">✕</button>
+          </div>
+          <div id="inspector-body" class="inspector-body"></div>
+        </div>
 
-      <div class="legend-bar">
-        <div class="legend-item"><div class="legend-dot dot-commit"></div><span>Commit</span></div>
-        <div class="legend-item"><div class="legend-dot dot-head"></div><span>HEAD</span></div>
-        <div class="legend-item"><div class="legend-dot dot-remote"></div><span>Remote</span></div>
+        <div class="legend-bar">
+          <div class="legend-item"><div class="legend-dot dot-commit"></div><span>Commit</span></div>
+          <div class="legend-item"><div class="legend-dot dot-head"></div><span>HEAD</span></div>
+          <div class="legend-item"><div class="legend-dot dot-remote"></div><span>Remote</span></div>
+        </div>
+      </div>
+
+      <!-- Tab 2: GitHub Container -->
+      <div id="github-view-wrapper" class="tab-view-wrapper" style="display: none;">
+        <div class="github-panel-container" id="github-container"></div>
       </div>
     </aside>
 
   </main>
 
+  <!-- ═══ FULL PAGE GIT COMMANDS REFERENCE HUB ═══ -->
+  <section id="guide-fullpage-view" class="guide-fullpage-container" style="display: none;">
+    <!-- Sidebar -->
+    <aside class="guide-sidebar">
+      <div class="guide-sidebar-header">
+        <div class="guide-sidebar-title">
+          <span>📚</span> Documentation Hub
+        </div>
+      </div>
+      <div class="guide-sidebar-search">
+        <span class="guide-search-icon">🔍</span>
+        <input type="text" id="guide-search-input" class="guide-search-input" placeholder="Search commands, syntax, flags..." autocomplete="off">
+      </div>
+      <nav class="guide-sidebar-nav" id="guide-filter-chips">
+        <div class="guide-nav-section-title">Mastery Tiers</div>
+        <button class="guide-nav-link active" data-filter="all">
+          <span class="nav-icon">📖</span> All Commands Reference
+        </button>
+        <button class="guide-nav-link" data-filter="beginner">
+          <span class="nav-icon">🟢</span> Level 1: Fundamentals
+        </button>
+        <button class="guide-nav-link" data-filter="intermediate">
+          <span class="nav-icon">🟡</span> Level 2: Branching &amp; Merge
+        </button>
+        <button class="guide-nav-link" data-filter="remote">
+          <span class="nav-icon">🟠</span> Level 3: Remote &amp; GitHub
+        </button>
+        <button class="guide-nav-link" data-filter="advanced">
+          <span class="nav-icon">🔴</span> Level 4: Undoing &amp; Recovery
+        </button>
+        <button class="guide-nav-link" data-filter="master">
+          <span class="nav-icon">🟣</span> Level 5: Surgery &amp; Power
+        </button>
+
+        <div class="guide-nav-section-title" style="margin-top: 20px;">Git Core Workflow</div>
+        <div class="guide-mini-diagram">
+          <div class="diagram-step">Working Tree</div>
+          <div class="diagram-arrow">↓ <code>git add</code></div>
+          <div class="diagram-step">Staging Area</div>
+          <div class="diagram-arrow">↓ <code>git commit</code></div>
+          <div class="diagram-step">Local Repository</div>
+          <div class="diagram-arrow">↓ <code>git push</code></div>
+          <div class="diagram-step">GitHub Remote</div>
+        </div>
+      </nav>
+    </aside>
+
+    <!-- Main Content Area -->
+    <div class="guide-main-content">
+      <div class="guide-hero-banner">
+        <div class="guide-hero-badge">Official Interactive Manual</div>
+        <h1 class="guide-hero-title">Complete Git &amp; GitHub Guide</h1>
+        <p class="guide-hero-desc">
+          A plain-English visual reference for every Git command from day-one basics to advanced branch surgery, reflogs, and conflict resolution.
+        </p>
+      </div>
+
+      <div id="guide-commands-list" class="guide-commands-grid"></div>
+    </div>
+  </section>
+
+  <!-- ═══ GIT CHEATSHEET PAGE ═══ -->
+  <section id="cheatsheet-fullpage-view" class="cheatsheet-page" style="display: none;">
+    <div class="cheatsheet-header">
+      <div class="cheatsheet-header-left">
+        <div class="guide-hero-badge">Quick Reference</div>
+        <h1 class="cheatsheet-title">Git Cheatsheet</h1>
+        <p class="cheatsheet-subtitle">Every essential command at a glance — click any row to run it in the terminal</p>
+      </div>
+      <button id="cheatsheet-back-btn" class="nav-btn" style="align-self: flex-start; margin-top: 6px;">← Back</button>
+    </div>
+
+    <div class="cheatsheet-body">
+
+      <!-- COLUMN: Command Table -->
+      <div class="cheatsheet-table-wrap">
+
+        <!-- Init & Setup -->
+        <div class="cs-section-title">Init &amp; Setup</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git init</code><span class="cs-desc">Initialize a new Git repository in current directory</span><button class="cs-run-btn" data-cmd="git init">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git clone &lt;url&gt;</code><span class="cs-desc">Clone a remote repository locally (real Git only — not simulated here)</span></div>
+          <div class="cs-row"><code class="cs-cmd">git config user.name "Name"</code><span class="cs-desc">Set your author name for commits (real Git only — not simulated here)</span></div>
+        </div>
+
+        <!-- Status & Inspection -->
+        <div class="cs-section-title">Status &amp; Inspection</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git status</code><span class="cs-desc">Show working tree, staging area, and branch state</span><button class="cs-run-btn" data-cmd="git status">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git status -s</code><span class="cs-desc">Short one-line status view</span><button class="cs-run-btn" data-cmd="git status -s">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git log --oneline</code><span class="cs-desc">Compact commit history with short hashes</span><button class="cs-run-btn" data-cmd="git log --oneline">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git log --oneline --graph</code><span class="cs-desc">Branch graph in terminal</span><button class="cs-run-btn" data-cmd="git log --oneline --graph">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git diff</code><span class="cs-desc">Show unstaged changes (working tree vs index)</span><button class="cs-run-btn" data-cmd="git diff">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git diff --staged</code><span class="cs-desc">Show staged changes (index vs HEAD commit)</span><button class="cs-run-btn" data-cmd="git diff --staged">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git show &lt;hash&gt;</code><span class="cs-desc">Show details of a specific commit (real Git only — not simulated here)</span></div>
+        </div>
+
+        <!-- Staging & Committing -->
+        <div class="cs-section-title">Staging &amp; Committing</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git add &lt;file&gt;</code><span class="cs-desc">Stage a specific file</span><button class="cs-run-btn" data-cmd="git add README.md">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git add .</code><span class="cs-desc">Stage all changed &amp; new files in current directory</span><button class="cs-run-btn" data-cmd="git add .">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git add -A</code><span class="cs-desc">Stage all changes including deletions everywhere</span><button class="cs-run-btn" data-cmd="git add -A">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git commit -m "msg"</code><span class="cs-desc">Commit staged snapshot with a message</span><button class="cs-run-btn" data-cmd='git commit -m "feat: add feature"'>Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git commit -am "msg"</code><span class="cs-desc">Stage tracked files and commit in one step</span><button class="cs-run-btn" data-cmd='git commit -am "fix: quick patch"'>Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git commit --amend</code><span class="cs-desc">Edit the last commit message or add staged changes</span><button class="cs-run-btn" data-cmd="git commit --amend">Run</button></div>
+        </div>
+
+        <!-- Branching -->
+        <div class="cs-section-title">Branching</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git branch</code><span class="cs-desc">List all local branches</span><button class="cs-run-btn" data-cmd="git branch">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git branch -a</code><span class="cs-desc">List local and remote branches</span><button class="cs-run-btn" data-cmd="git branch -a">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git switch -c &lt;name&gt;</code><span class="cs-desc">Create and switch to a new branch</span><button class="cs-run-btn" data-cmd="git switch -c feature/my-feature">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git switch &lt;name&gt;</code><span class="cs-desc">Switch to an existing branch</span><button class="cs-run-btn" data-cmd="git switch main">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git checkout -b &lt;name&gt;</code><span class="cs-desc">Create and switch to a new branch (older equivalent of switch -c)</span><button class="cs-run-btn" data-cmd="git checkout -b feature/legacy">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git checkout &lt;name&gt;</code><span class="cs-desc">Switch to an existing branch or commit</span><button class="cs-run-btn" data-cmd="git checkout main">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git merge &lt;branch&gt;</code><span class="cs-desc">Merge a branch into the current branch</span><button class="cs-run-btn" data-cmd="git merge feature">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git branch -d &lt;name&gt;</code><span class="cs-desc">Delete a branch (only if merged)</span><button class="cs-run-btn" data-cmd="git branch -d feature">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git rebase &lt;branch&gt;</code><span class="cs-desc">Rebase current branch onto target branch</span><button class="cs-run-btn" data-cmd="git rebase main">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git cherry-pick &lt;hash&gt;</code><span class="cs-desc">Apply a specific commit onto current branch</span><button class="cs-run-btn" data-cmd="git cherry-pick HEAD">Run</button></div>
+        </div>
+
+        <!-- Remote Operations -->
+        <div class="cs-section-title">Remote Operations</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git remote -v</code><span class="cs-desc">List all configured remote connections</span><button class="cs-run-btn" data-cmd="git remote -v">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git remote add origin &lt;url&gt;</code><span class="cs-desc">Link local repo to a remote repository</span><button class="cs-run-btn" data-cmd="git remote add origin https://github.com/user/repo">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git push origin main</code><span class="cs-desc">Push local commits to remote origin/main</span><button class="cs-run-btn" data-cmd="git push origin main">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git push -u origin main</code><span class="cs-desc">Push and set upstream tracking</span><button class="cs-run-btn" data-cmd="git push -u origin main">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git fetch</code><span class="cs-desc">Download remote changes without merging</span><button class="cs-run-btn" data-cmd="git fetch">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git pull origin main</code><span class="cs-desc">Fetch and merge remote changes</span><button class="cs-run-btn" data-cmd="git pull origin main">Run</button></div>
+        </div>
+
+        <!-- Undoing Changes -->
+        <div class="cs-section-title">Undoing &amp; Recovery</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git restore &lt;file&gt;</code><span class="cs-desc">Discard working tree changes in a file</span><button class="cs-run-btn" data-cmd="git restore .">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git restore --staged &lt;file&gt;</code><span class="cs-desc">Unstage a file without discarding changes</span><button class="cs-run-btn" data-cmd="git restore --staged .">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git reset --soft HEAD~1</code><span class="cs-desc">Undo last commit, keep changes staged</span><button class="cs-run-btn" data-cmd="git reset --soft HEAD~1">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git reset --mixed HEAD~1</code><span class="cs-desc">Undo last commit, keep changes unstaged</span><button class="cs-run-btn" data-cmd="git reset --mixed HEAD~1">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git reset --hard HEAD~1</code><span class="cs-desc">Undo last commit and discard all changes</span><button class="cs-run-btn" data-cmd="git reset --hard HEAD~1">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git revert &lt;hash&gt;</code><span class="cs-desc">Create a new commit that undoes a past commit (safe)</span><button class="cs-run-btn" data-cmd="git revert HEAD">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git reflog</code><span class="cs-desc">View all HEAD movements — the ultimate safety net</span><button class="cs-run-btn" data-cmd="git reflog">Run</button></div>
+        </div>
+
+        <!-- Stash -->
+        <div class="cs-section-title">Stash</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git stash</code><span class="cs-desc">Temporarily shelve changes (clean working tree)</span><button class="cs-run-btn" data-cmd="git stash">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git stash pop</code><span class="cs-desc">Restore most recent stashed changes</span><button class="cs-run-btn" data-cmd="git stash pop">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git stash list</code><span class="cs-desc">List all stash entries</span><button class="cs-run-btn" data-cmd="git stash list">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git stash clear</code><span class="cs-desc">Remove all stash entries</span><button class="cs-run-btn" data-cmd="git stash clear">Run</button></div>
+        </div>
+
+        <!-- Tags -->
+        <div class="cs-section-title">Tags &amp; Releases</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git tag</code><span class="cs-desc">List all tags in the repository</span><button class="cs-run-btn" data-cmd="git tag">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git tag -a v1.0.0 -m "msg"</code><span class="cs-desc">Create an annotated release tag</span><button class="cs-run-btn" data-cmd='git tag -a v1.0.0 -m "Release v1.0.0"'>Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">git push origin --tags</code><span class="cs-desc">Push all tags to remote</span><button class="cs-run-btn" data-cmd="git push origin --tags">Run</button></div>
+        </div>
+
+        <!-- Terminal Utilities -->
+        <div class="cs-section-title">Terminal Utilities</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">ls</code><span class="cs-desc">List files in the current directory</span><button class="cs-run-btn" data-cmd="ls">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">cat &lt;file&gt;</code><span class="cs-desc">Print a file's contents to the terminal</span><button class="cs-run-btn" data-cmd="cat README.md">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">touch &lt;file&gt;</code><span class="cs-desc">Create a new empty file</span><button class="cs-run-btn" data-cmd="touch notes.txt">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">clear</code><span class="cs-desc">Clear the terminal output</span><button class="cs-run-btn" data-cmd="clear">Run</button></div>
+          <div class="cs-row"><code class="cs-cmd">help</code><span class="cs-desc">List all supported commands in this virtual engine</span><button class="cs-run-btn" data-cmd="help">Run</button></div>
+        </div>
+
+      </div><!-- end cheatsheet-table-wrap -->
+
+    </div><!-- end cheatsheet-body -->
+  </section>
+
+  <!-- ═══ COMMAND GLOSSARY (command ↔ meaning) ═══ -->
+  <section id="glossary-fullpage-view" class="cheatsheet-page" style="display: none;">
+    <div class="cheatsheet-header">
+      <div class="cheatsheet-header-left">
+        <div class="guide-hero-badge">Glossary</div>
+        <h1 class="cheatsheet-title">Command Glossary</h1>
+        <p class="cheatsheet-subtitle">Every command, one line each — command on the left, plain-English meaning on the right.</p>
+      </div>
+      <button id="glossary-back-btn" class="nav-btn" style="align-self: flex-start; margin-top: 6px;">← Back</button>
+    </div>
+
+    <div class="cheatsheet-body">
+      <div class="cheatsheet-table-wrap">
+
+        <div class="cs-section-title">Setup &amp; Start</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git init</code><span class="cs-desc">Start tracking a new project with Git</span></div>
+          <div class="cs-row"><code class="cs-cmd">git clone &lt;url&gt;</code><span class="cs-desc">Copy a remote repository to your machine</span></div>
+          <div class="cs-row"><code class="cs-cmd">git config user.name / user.email</code><span class="cs-desc">Set who you are for commit authorship</span></div>
+        </div>
+
+        <div class="cs-section-title">Look Around</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git status</code><span class="cs-desc">What's changed, staged, or untracked right now</span></div>
+          <div class="cs-row"><code class="cs-cmd">git log</code><span class="cs-desc">History of commits, newest first</span></div>
+          <div class="cs-row"><code class="cs-cmd">git diff</code><span class="cs-desc">Line-by-line changes not yet staged</span></div>
+          <div class="cs-row"><code class="cs-cmd">git diff --staged</code><span class="cs-desc">Line-by-line changes already staged</span></div>
+          <div class="cs-row"><code class="cs-cmd">git show &lt;hash&gt;</code><span class="cs-desc">Full details of one specific commit</span></div>
+          <div class="cs-row"><code class="cs-cmd">git blame &lt;file&gt;</code><span class="cs-desc">Who last changed each line of a file</span></div>
+        </div>
+
+        <div class="cs-section-title">Save Your Work</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git add &lt;file&gt;</code><span class="cs-desc">Mark a file's changes to be included in the next commit</span></div>
+          <div class="cs-row"><code class="cs-cmd">git add .</code><span class="cs-desc">Stage every changed/new file in this folder</span></div>
+          <div class="cs-row"><code class="cs-cmd">git commit -m "msg"</code><span class="cs-desc">Save the staged snapshot permanently, with a message</span></div>
+          <div class="cs-row"><code class="cs-cmd">git commit --amend</code><span class="cs-desc">Fix the message or contents of the last commit</span></div>
+        </div>
+
+        <div class="cs-section-title">Branch &amp; Merge</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git branch</code><span class="cs-desc">List branches; add a name to create one</span></div>
+          <div class="cs-row"><code class="cs-cmd">git switch &lt;name&gt;</code><span class="cs-desc">Move to a different branch</span></div>
+          <div class="cs-row"><code class="cs-cmd">git switch -c &lt;name&gt;</code><span class="cs-desc">Create a branch and move to it in one step</span></div>
+          <div class="cs-row"><code class="cs-cmd">git checkout &lt;name&gt;</code><span class="cs-desc">Older command for switching branches/commits</span></div>
+          <div class="cs-row"><code class="cs-cmd">git merge &lt;branch&gt;</code><span class="cs-desc">Bring another branch's changes into this one</span></div>
+          <div class="cs-row"><code class="cs-cmd">git rebase &lt;branch&gt;</code><span class="cs-desc">Replay this branch's commits on top of another</span></div>
+          <div class="cs-row"><code class="cs-cmd">git cherry-pick &lt;hash&gt;</code><span class="cs-desc">Copy one specific commit onto the current branch</span></div>
+        </div>
+
+        <div class="cs-section-title">Undo &amp; Recover</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git restore &lt;file&gt;</code><span class="cs-desc">Throw away unsaved changes in a file</span></div>
+          <div class="cs-row"><code class="cs-cmd">git restore --staged &lt;file&gt;</code><span class="cs-desc">Unstage a file without losing its changes</span></div>
+          <div class="cs-row"><code class="cs-cmd">git reset --soft</code><span class="cs-desc">Undo a commit, keep everything staged</span></div>
+          <div class="cs-row"><code class="cs-cmd">git reset --hard</code><span class="cs-desc">Undo a commit and permanently discard its changes</span></div>
+          <div class="cs-row"><code class="cs-cmd">git revert &lt;hash&gt;</code><span class="cs-desc">Safely undo a commit by adding a new opposite commit</span></div>
+          <div class="cs-row"><code class="cs-cmd">git reflog</code><span class="cs-desc">See everywhere HEAD has pointed — your safety net</span></div>
+          <div class="cs-row"><code class="cs-cmd">git stash</code><span class="cs-desc">Temporarily set aside changes to come back to later</span></div>
+          <div class="cs-row"><code class="cs-cmd">git stash pop</code><span class="cs-desc">Bring back the most recently stashed changes</span></div>
+        </div>
+
+        <div class="cs-section-title">Work With Others</div>
+        <div class="cs-table">
+          <div class="cs-row"><code class="cs-cmd">git remote add origin &lt;url&gt;</code><span class="cs-desc">Connect this repo to a remote server</span></div>
+          <div class="cs-row"><code class="cs-cmd">git fetch</code><span class="cs-desc">Download remote changes without merging them in</span></div>
+          <div class="cs-row"><code class="cs-cmd">git pull</code><span class="cs-desc">Fetch and merge remote changes in one step</span></div>
+          <div class="cs-row"><code class="cs-cmd">git push</code><span class="cs-desc">Upload your commits to the remote</span></div>
+          <div class="cs-row"><code class="cs-cmd">git tag</code><span class="cs-desc">Mark a specific commit, e.g. as a release version</span></div>
+        </div>
+
+      </div><!-- end cheatsheet-table-wrap -->
+    </div><!-- end cheatsheet-body -->
+  </section>
+
   <!-- ═══ SUCCESS MODAL ═══ -->
+
   <div id="success-modal" class="modal-backdrop" role="dialog" aria-modal="true">
     <div class="modal-card">
-      <div class="modal-success-icon">🎉</div>
+      <div class="modal-success-icon">
+        <svg width="36" height="36" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+      </div>
       <h2 class="modal-title">Mission Complete!</h2>
       <p id="modal-desc" class="modal-body">You've mastered this concept and earned XP!</p>
       <div class="modal-actions">
@@ -252,46 +576,86 @@
     </div>
   </div>
 
+  <!-- ═══ RESET CONFIRMATION MODAL ═══ -->
+  <div id="reset-confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-card reset-modal-card">
+      <div class="modal-warning-icon">
+        <svg width="34" height="34" viewBox="0 0 24 24" fill="none" stroke="#F2A65A" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path>
+          <line x1="12" y1="9" x2="12" y2="13"></line>
+          <line x1="12" y1="17" x2="12.01" y2="17"></line>
+        </svg>
+      </div>
+      <h2 class="modal-title" style="font-size: 20px;">Reset Lesson &amp; XP?</h2>
+      <p class="modal-body" style="font-size: 13px; color: var(--text-muted); line-height: 1.6;">
+        Are you sure you want to reset? This will restore the current repository to its starting state and reset your XP counter back to <strong>0 XP</strong>.
+      </p>
+      <div class="modal-actions" style="gap: 10px; margin-top: 14px;">
+        <button id="cancel-reset-btn" class="nav-btn" style="padding: 8px 18px;">Cancel</button>
+        <button id="confirm-reset-btn" class="nav-btn btn-danger" style="padding: 8px 18px;">Yes, Reset to 0 XP</button>
+      </div>
+    </div>
+  </div>
+
 </div>
 
 <script type="module" src="./src/app.js"></script>
 
-<!-- Font size + panel toggle controller (inline for immediate effect) -->
+<!-- Fast Font size + panel toggle controller -->
 <script>
-  // Font size slider
+  // Fast Font size controller
   const slider = document.getElementById('font-size-slider');
   const fsvDisplay = document.getElementById('font-size-value');
+  const decBtn = document.getElementById('font-decrease-btn');
+  const incBtn = document.getElementById('font-increase-btn');
 
   function applyFontScale(val) {
     const scale = parseFloat(val);
-    document.documentElement.style.setProperty('--fs-scale', scale);
-    const basePx = Math.round(14 * scale);
+    const clamped = Math.max(0.8, Math.min(1.4, scale));
+    slider.value = clamped;
+    document.documentElement.style.setProperty('--fs-scale', clamped);
+    const basePx = Math.round(14 * clamped);
     fsvDisplay.textContent = basePx + 'px';
-    try { localStorage.setItem('gitpulse_font_scale', val); } catch(e) {}
+    try { localStorage.setItem('gitpulse_font_scale', clamped.toString()); } catch(e) {}
   }
 
   // Restore saved scale
   try {
     const saved = localStorage.getItem('gitpulse_font_scale');
-    if (saved) { slider.value = saved; applyFontScale(saved); }
+    if (saved) { applyFontScale(saved); }
   } catch(e) {}
 
   slider.addEventListener('input', e => applyFontScale(e.target.value));
+  
+  if (decBtn) {
+    decBtn.addEventListener('click', () => {
+      applyFontScale(parseFloat(slider.value) - 0.05);
+    });
+  }
+  if (incBtn) {
+    incBtn.addEventListener('click', () => {
+      applyFontScale(parseFloat(slider.value) + 0.05);
+    });
+  }
 
   // Panel toggles
   const grid = document.getElementById('workspace-grid');
   const lessonBtn = document.getElementById('toggle-lesson-btn');
   const graphBtn  = document.getElementById('toggle-graph-btn');
 
-  lessonBtn.addEventListener('click', () => {
-    grid.classList.toggle('lesson-collapsed');
-    lessonBtn.classList.toggle('active');
-  });
+  if (lessonBtn) {
+    lessonBtn.addEventListener('click', () => {
+      grid.classList.toggle('lesson-collapsed');
+      lessonBtn.classList.toggle('active');
+    });
+  }
 
-  graphBtn.addEventListener('click', () => {
-    grid.classList.toggle('graph-collapsed');
-    graphBtn.classList.toggle('active');
-  });
+  if (graphBtn) {
+    graphBtn.addEventListener('click', () => {
+      grid.classList.toggle('graph-collapsed');
+      graphBtn.classList.toggle('active');
+    });
+  }
 </script>
 
 </body>

@@ -1,7 +1,8 @@
 /**
  * GitGraphVisualizer.js
- * Single Responsibility: Pure SVG-based Git Graph renderer with interactive nodes,
- * branch lanes, HEAD indicators, and animated transitions.
+ * High-performance SVG-based interactive Git Graph visualizer.
+ * Features compact, crisp commit nodes, multi-lane branch rendering,
+ * commit inspection drawer, parent edge tracking, and tag badges.
  */
 
 export class GitGraphVisualizer {
@@ -10,11 +11,43 @@ export class GitGraphVisualizer {
    */
   constructor(containerElement) {
     this.container = containerElement;
-    this.nodeRadius = 14;
-    this.rowHeight = 64;
-    this.laneWidth = 48;
-    this.startX = 50;
-    this.startY = 40;
+    
+    // Compact, crisp dimensions (avoiding oversized bulky nodes)
+    this.nodeRadius = 7.5;
+    this.rowHeight = 46;
+    this.laneWidth = 32;
+    this.startX = 38;
+    this.startY = 32;
+
+    this.selectedCommitHash = null;
+    this.laneColors = [
+      '#F2A65A', // Orange/Amber (Main)
+      '#38BDF8', // Sky Blue
+      '#A855F7', // Purple
+      '#4FAE8A', // Emerald
+      '#EC4899', // Pink
+      '#06B6D4'  // Cyan
+    ];
+
+    this.inspectorEl = document.getElementById('commit-inspector');
+    this.inspectorBodyEl = document.getElementById('inspector-body');
+    this.closeInspectorBtn = document.getElementById('close-inspector-btn');
+
+    if (this.closeInspectorBtn) {
+      this.closeInspectorBtn.addEventListener('click', () => {
+        this.deselectCommit();
+      });
+    }
+  }
+
+  deselectCommit() {
+    this.selectedCommitHash = null;
+    if (this.inspectorEl) {
+      this.inspectorEl.style.display = 'none';
+    }
+    this.container.querySelectorAll('.commit-node-g').forEach(g => {
+      g.classList.remove('selected');
+    });
   }
 
   /**
@@ -30,6 +63,7 @@ export class GitGraphVisualizer {
           <div style="font-size: 11px; margin-top: 6px; color: var(--text-dim);">Run <code>git init</code> in terminal to start visualizing</div>
         </div>
       `;
+      if (this.inspectorEl) this.inspectorEl.style.display = 'none';
       return;
     }
 
@@ -43,6 +77,7 @@ export class GitGraphVisualizer {
           <div style="font-size: 11px; margin-top: 4px; color: var(--text-dim);">Stage and commit files to generate commit nodes</div>
         </div>
       `;
+      if (this.inspectorEl) this.inspectorEl.style.display = 'none';
       return;
     }
 
@@ -51,13 +86,156 @@ export class GitGraphVisualizer {
     const svgContent = this.generateSVG(repo, nodes);
     this.container.innerHTML = svgContent;
 
-    // Attach click listeners to commit nodes
-    this.container.querySelectorAll('.commit-node-g').forEach(el => {
+    // Attach click listeners to commit nodes & text labels
+    this.container.querySelectorAll('.commit-group').forEach(el => {
       el.addEventListener('click', () => {
         const hash = el.getAttribute('data-hash');
-        const commit = repo.objects.getCommit(hash);
-        if (commit) {
-          alert(`Commit: ${commit.shortHash}\nAuthor: ${commit.author}\nMessage: "${commit.message}"\nTracked files: ${Object.keys(commit.treeSnapshot).join(', ')}`);
+        this.selectCommit(hash, repo);
+      });
+    });
+
+    // If a commit was selected, re-render inspector
+    if (this.selectedCommitHash && repo.objects.getCommit(this.selectedCommitHash)) {
+      this.inspectCommit(repo.objects.getCommit(this.selectedCommitHash), repo);
+    }
+  }
+
+  selectCommit(hash, repo) {
+    this.selectedCommitHash = hash;
+    const commit = repo.objects.getCommit(hash);
+    if (!commit) return;
+
+    this.container.querySelectorAll('.commit-group').forEach(g => {
+      if (g.getAttribute('data-hash') === hash) {
+        g.classList.add('selected');
+      } else {
+        g.classList.remove('selected');
+      }
+    });
+
+    this.inspectCommit(commit, repo);
+  }
+
+  /**
+   * Display commit inspector details
+   */
+  inspectCommit(commit, repo) {
+    if (!this.inspectorEl || !this.inspectorBodyEl) return;
+
+    const headCommit = repo.refs.getHeadCommit();
+    const isHead = commit.hash === headCommit;
+    const branchRefs = Array.from(repo.refs.branches.entries()).filter(([, h]) => h === commit.hash).map(([n]) => n);
+    const tagRefs = Array.from(repo.refs.tags.entries()).filter(([, t]) => (typeof t === 'string' ? t : t.hash) === commit.hash).map(([n]) => n);
+    const remoteRefs = Array.from(repo.refs.remoteTracking.entries()).filter(([, h]) => h === commit.hash).map(([n]) => n);
+
+    const trackedFiles = Object.keys(commit.treeSnapshot);
+    const dateStr = new Date(commit.timestamp).toLocaleString();
+
+    let badgesHtml = '';
+    if (isHead) badgesHtml += `<span class="inspector-badge badge-head">HEAD</span>`;
+    branchRefs.forEach(b => badgesHtml += `<span class="inspector-badge badge-branch">${b}</span>`);
+    remoteRefs.forEach(r => badgesHtml += `<span class="inspector-badge badge-remote">${r}</span>`);
+    tagRefs.forEach(t => badgesHtml += `<span class="inspector-badge badge-tag">🏷️ ${t}</span>`);
+
+    let parentsHtml = 'None (Root Commit)';
+    if (commit.parents && commit.parents.length > 0) {
+      parentsHtml = commit.parents.map(p => {
+        const short = p.slice(0, 7);
+        return `<button class="inspector-parent-link" data-parent-hash="${p}"><code>${short}</code></button>`;
+      }).join(', ');
+    }
+
+    let filesListHtml = '';
+    if (trackedFiles.length === 0) {
+      filesListHtml = '<div class="inspector-empty-files">(No files in snapshot)</div>';
+    } else {
+      filesListHtml = trackedFiles.map(file => {
+        const fileContent = commit.treeSnapshot[file] || '';
+        const lineCount = fileContent ? fileContent.split('\n').length : 0;
+        return `
+          <div class="inspector-file-item">
+            <span class="file-name">📄 ${file}</span>
+            <span class="file-meta">${lineCount} lines · ${fileContent.length} bytes</span>
+          </div>
+        `;
+      }).join('');
+    }
+
+    this.inspectorBodyEl.innerHTML = `
+      <div class="inspector-commit-card">
+        <div class="inspector-hash-row">
+          <span class="inspector-short-hash">${commit.shortHash}</span>
+          <span class="inspector-full-hash" title="${commit.hash}">${commit.hash.slice(0, 20)}…</span>
+          <button id="inspector-copy-hash-btn" class="inspector-chip-btn" title="Copy full commit SHA">📋 Copy</button>
+        </div>
+
+        <div class="inspector-msg">${this.escapeXml(commit.message)}</div>
+
+        <div class="inspector-badges-row">
+          ${badgesHtml}
+        </div>
+
+        <div class="inspector-meta-grid">
+          <div class="meta-label">Author:</div>
+          <div class="meta-val">${this.escapeXml(commit.author)}</div>
+          
+          <div class="meta-label">Date:</div>
+          <div class="meta-val">${dateStr}</div>
+
+          <div class="meta-label">Parents:</div>
+          <div class="meta-val">${parentsHtml}</div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="inspector-actions-bar">
+          <button class="inspector-act-btn" data-cmd="git switch --detach ${commit.shortHash}">
+            ⎇ Switch
+          </button>
+          <button class="inspector-act-btn" data-cmd="git revert ${commit.shortHash}">
+            ↺ Revert
+          </button>
+          <button class="inspector-act-btn" data-cmd="git cherry-pick ${commit.shortHash}">
+            🍒 Cherry-pick
+          </button>
+        </div>
+
+        <div class="inspector-section-heading">
+          <span>Snapshot Files (${trackedFiles.length})</span>
+        </div>
+        <div class="inspector-files-list">
+          ${filesListHtml}
+        </div>
+      </div>
+    `;
+
+    this.inspectorEl.style.display = 'block';
+
+    // Copy Hash Button
+    const copyBtn = this.inspectorBodyEl.querySelector('#inspector-copy-hash-btn');
+    if (copyBtn) {
+      copyBtn.addEventListener('click', () => {
+        navigator.clipboard?.writeText(commit.hash);
+        copyBtn.textContent = '✓ Copied!';
+        setTimeout(() => { if (copyBtn) copyBtn.textContent = '📋 Copy'; }, 1500);
+      });
+    }
+
+    // Parent Link clicks
+    this.inspectorBodyEl.querySelectorAll('.inspector-parent-link').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const pHash = btn.getAttribute('data-parent-hash');
+        this.selectCommit(pHash, repo);
+      });
+    });
+
+    // Quick action buttons (populate terminal input and execute or focus)
+    this.inspectorBodyEl.querySelectorAll('.inspector-act-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.getAttribute('data-cmd');
+        const termInput = document.getElementById('terminal-input');
+        if (termInput) {
+          termInput.value = cmd;
+          termInput.focus();
         }
       });
     });
@@ -67,7 +245,6 @@ export class GitGraphVisualizer {
    * Compute (x, y) coordinates and swimlanes for each commit node
    */
   calculateLayout(repo, commits) {
-    // Sort oldest first (top to bottom)
     const sorted = [...commits].sort((a, b) => a.timestamp - b.timestamp);
     const nodes = [];
     const hashToNode = new Map();
@@ -116,18 +293,20 @@ export class GitGraphVisualizer {
   }
 
   /**
-   * Generate complete SVG markup
+   * Generate complete SVG markup with compact crisp nodes
    */
   generateSVG(repo, nodes) {
-    const height = Math.max(380, nodes.length * this.rowHeight + 80);
-    const width = Math.max(340, (Math.max(...nodes.map(n => n.lane), 0) + 1) * this.laneWidth + 240);
+    const height = Math.max(320, nodes.length * this.rowHeight + 60);
+    const maxLane = Math.max(...nodes.map(n => n.lane), 0);
+    const width = Math.max(340, (maxLane + 1) * this.laneWidth + 260);
 
     const hashToNode = new Map(nodes.map(n => [n.commit.hash, n]));
     const headCommit = repo.refs.getHeadCommit();
-    const branchRefs = Array.from(repo.refs.branches.entries()); // [branchName, hash]
-    const remoteRefs = Array.from(repo.refs.remoteTracking.entries()); // [remoteBranch, hash]
+    const branchRefs = Array.from(repo.refs.branches.entries());
+    const remoteRefs = Array.from(repo.refs.remoteTracking.entries());
+    const tagRefs = Array.from(repo.refs.tags.entries());
 
-    // Render edges first
+    // Render connecting edges
     let edgesSvg = '';
     for (const node of nodes) {
       for (const parentHash of node.parents) {
@@ -141,7 +320,8 @@ export class GitGraphVisualizer {
           } else {
             pathD = `M ${parentNode.x} ${parentNode.y} L ${node.x} ${node.y}`;
           }
-          edgesSvg += `<path d="${pathD}" fill="none" stroke="#253046" stroke-width="3" stroke-linecap="round" />`;
+          const edgeColor = this.laneColors[node.lane % this.laneColors.length] || '#253046';
+          edgesSvg += `<path d="${pathD}" fill="none" stroke="${edgeColor}" stroke-opacity="0.65" stroke-width="2.5" stroke-linecap="round" class="graph-edge" />`;
         }
       }
     }
@@ -150,59 +330,71 @@ export class GitGraphVisualizer {
     let nodesSvg = '';
     for (const node of nodes) {
       const isHead = node.commit.hash === headCommit;
+      const isSelected = node.commit.hash === this.selectedCommitHash;
       const matchingBranches = branchRefs.filter(([, h]) => h === node.commit.hash).map(([name]) => name);
       const matchingRemotes = remoteRefs.filter(([, h]) => h === node.commit.hash).map(([name]) => name);
+      const matchingTags = tagRefs.filter(([, t]) => (typeof t === 'string' ? t : t.hash) === node.commit.hash).map(([name]) => name);
 
-      const color = node.lane === 0 ? '#F2A65A' : '#38BDF8';
+      const color = this.laneColors[node.lane % this.laneColors.length];
 
-      // Commit Node Circle
+      // Commit Node Circle (Clean, crisp, not oversized)
       let nodeCircle = `
-        <g class="commit-node-g" data-hash="${node.commit.hash}" style="cursor: pointer;">
-          ${isHead ? `<circle cx="${node.x}" cy="${node.y}" r="${this.nodeRadius + 6}" fill="none" stroke="#4FAE8A" stroke-width="2" stroke-dasharray="3,3" opacity="0.8" />` : ''}
-          <circle cx="${node.x}" cy="${node.y}" r="${this.nodeRadius}" fill="#131A29" stroke="${color}" stroke-width="3" />
-          <circle cx="${node.x}" cy="${node.y}" r="4" fill="${color}" />
+        <g class="commit-node-g ${isSelected ? 'selected' : ''}" data-hash="${node.commit.hash}" style="cursor: pointer;">
+          ${isSelected ? `<circle cx="${node.x}" cy="${node.y}" r="${this.nodeRadius + 6}" fill="none" stroke="${color}" stroke-width="2" class="halo-selected" />` : ''}
+          ${isHead ? `<circle cx="${node.x}" cy="${node.y}" r="${this.nodeRadius + 4}" fill="none" stroke="#4FAE8A" stroke-width="1.8" stroke-dasharray="3,2.5" />` : ''}
+          <circle cx="${node.x}" cy="${node.y}" r="${this.nodeRadius}" fill="#131A29" stroke="${color}" stroke-width="2.5" class="node-circle" />
+          <circle cx="${node.x}" cy="${node.y}" r="2.8" fill="${color}" />
         </g>
       `;
 
       // Labels & Text
-      let labelOffset = node.x + 24;
+      let labelOffset = node.x + 18;
       let badgeElements = '';
 
       // Commit Hash & message
-      const hashText = `<text x="${labelOffset}" y="${node.y - 4}" fill="#E9E7E0" font-family="'JetBrains Mono', monospace" font-size="12" font-weight="600">${node.commit.shortHash} <tspan fill="#8A93AC" font-weight="400">· ${this.escapeXml(node.commit.message)}</tspan></text>`;
+      const hashText = `<text x="${labelOffset}" y="${node.y - 3}" fill="#E9E7E0" font-family="'JetBrains Mono', monospace" font-size="11" font-weight="600" class="commit-label-text">${node.commit.shortHash} <tspan fill="#8A93AC" font-weight="400">· ${this.escapeXml(node.commit.message)}</tspan></text>`;
 
       // Badges row
-      let badgesY = node.y + 12;
+      let badgesY = node.y + 11;
       let currentBadgeX = labelOffset;
 
       if (isHead) {
         badgeElements += `
-          <rect x="${currentBadgeX}" y="${badgesY - 9}" width="46" height="16" rx="4" fill="rgba(79, 174, 138, 0.2)" stroke="#4FAE8A" stroke-width="1" />
-          <text x="${currentBadgeX + 23}" y="${badgesY + 3}" fill="#4FAE8A" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="bold" text-anchor="middle">HEAD</text>
+          <rect x="${currentBadgeX}" y="${badgesY - 8}" width="38" height="14" rx="3" fill="rgba(79, 174, 138, 0.22)" stroke="#4FAE8A" stroke-width="1" />
+          <text x="${currentBadgeX + 19}" y="${badgesY + 3}" fill="#4FAE8A" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="bold" text-anchor="middle">HEAD</text>
         `;
-        currentBadgeX += 52;
+        currentBadgeX += 44;
       }
 
       for (const branch of matchingBranches) {
-        const bWidth = Math.max(48, branch.length * 7 + 14);
+        const bWidth = Math.max(42, branch.length * 6 + 12);
         badgeElements += `
-          <rect x="${currentBadgeX}" y="${badgesY - 9}" width="${bWidth}" height="16" rx="4" fill="rgba(242, 166, 90, 0.18)" stroke="#F2A65A" stroke-width="1" />
-          <text x="${currentBadgeX + bWidth / 2}" y="${badgesY + 3}" fill="#F2A65A" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="600" text-anchor="middle">${branch}</text>
+          <rect x="${currentBadgeX}" y="${badgesY - 8}" width="${bWidth}" height="14" rx="3" fill="rgba(242, 166, 90, 0.18)" stroke="#F2A65A" stroke-width="1" />
+          <text x="${currentBadgeX + bWidth / 2}" y="${badgesY + 3}" fill="#F2A65A" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="600" text-anchor="middle">${branch}</text>
         `;
-        currentBadgeX += bWidth + 6;
+        currentBadgeX += bWidth + 5;
       }
 
       for (const remote of matchingRemotes) {
-        const rWidth = Math.max(56, remote.length * 7 + 14);
+        const rWidth = Math.max(48, remote.length * 6 + 12);
         badgeElements += `
-          <rect x="${currentBadgeX}" y="${badgesY - 9}" width="${rWidth}" height="16" rx="4" fill="rgba(56, 189, 248, 0.18)" stroke="#38BDF8" stroke-width="1" />
-          <text x="${currentBadgeX + rWidth / 2}" y="${badgesY + 3}" fill="#38BDF8" font-family="'JetBrains Mono', monospace" font-size="9.5" font-weight="600" text-anchor="middle">${remote}</text>
+          <rect x="${currentBadgeX}" y="${badgesY - 8}" width="${rWidth}" height="14" rx="3" fill="rgba(56, 189, 248, 0.18)" stroke="#38BDF8" stroke-width="1" />
+          <text x="${currentBadgeX + rWidth / 2}" y="${badgesY + 3}" fill="#38BDF8" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="600" text-anchor="middle">${remote}</text>
         `;
-        currentBadgeX += rWidth + 6;
+        currentBadgeX += rWidth + 5;
+      }
+
+      for (const tag of matchingTags) {
+        const tWidth = Math.max(44, tag.length * 6 + 14);
+        badgeElements += `
+          <rect x="${currentBadgeX}" y="${badgesY - 8}" width="${tWidth}" height="14" rx="3" fill="rgba(234, 179, 8, 0.22)" stroke="#EAB308" stroke-width="1" />
+          <text x="${currentBadgeX + tWidth / 2}" y="${badgesY + 3}" fill="#EAB308" font-family="'JetBrains Mono', monospace" font-size="8.5" font-weight="bold" text-anchor="middle">🏷️ ${tag}</text>
+        `;
+        currentBadgeX += tWidth + 5;
       }
 
       nodesSvg += `
-        <g class="commit-group">
+        <g class="commit-group ${isSelected ? 'selected' : ''}" data-hash="${node.commit.hash}" style="cursor: pointer;">
           ${nodeCircle}
           ${hashText}
           ${badgeElements}
@@ -213,7 +405,7 @@ export class GitGraphVisualizer {
     return `
       <svg class="graph-svg" viewBox="0 0 ${width} ${height}" style="min-width:${width}px; min-height:${height}px;">
         <defs>
-          <filter id="nodeGlow" x="-20%" y="-20%" width="140%" height="140%">
+          <filter id="nodeGlow" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="3" result="blur" />
             <feComposite in="SourceGraphic" in2="blur" operator="over" />
           </filter>

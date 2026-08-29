@@ -13,15 +13,17 @@ export class EditorView {
    * @param {HTMLElement} elements.saveBtn
    * @param {HTMLElement} elements.newFileBtn
    * @param {HTMLElement} elements.editorStatusEl
+   * @param {HTMLElement} [elements.conflictBannerEl]
    * @param {import('../core/GitRepository.js').GitRepository} repo
    */
-  constructor({ fileListEl, tabsContainerEl, editorTextarea, saveBtn, newFileBtn, editorStatusEl }, repo) {
+  constructor({ fileListEl, tabsContainerEl, editorTextarea, saveBtn, newFileBtn, editorStatusEl, conflictBannerEl }, repo) {
     this.fileListEl = fileListEl;
     this.tabsContainerEl = tabsContainerEl;
     this.editorTextarea = editorTextarea;
     this.saveBtn = saveBtn;
     this.newFileBtn = newFileBtn;
     this.editorStatusEl = editorStatusEl;
+    this.conflictBannerEl = conflictBannerEl || document.getElementById('conflict-alert-banner');
     this.repo = repo;
 
     this.activeFile = null;
@@ -56,6 +58,53 @@ export class EditorView {
         this.saveCurrentFile();
       }
     });
+
+    this.editorTextarea.addEventListener('input', () => {
+      this.checkConflictState();
+    });
+  }
+
+  checkConflictState() {
+    if (!this.conflictBannerEl) return;
+    const content = this.editorTextarea.value || '';
+    const hasConflict = content.includes('<<<<<<<') && content.includes('=======') && content.includes('>>>>>>>');
+
+    if (hasConflict) {
+      this.conflictBannerEl.style.display = 'flex';
+      this.conflictBannerEl.innerHTML = `
+        <div class="conflict-banner-text">
+          <span class="conflict-icon">⚠️</span>
+          <strong>Merge Conflict Detected:</strong> Edit file to remove conflict markers, then save and run <code>git add ${this.activeFile}</code>.
+        </div>
+        <div class="conflict-banner-actions">
+          <button id="resolve-head-btn" class="conflict-solve-btn">Accept HEAD</button>
+          <button id="resolve-incoming-btn" class="conflict-solve-btn">Accept Incoming</button>
+        </div>
+      `;
+
+      const headBtn = this.conflictBannerEl.querySelector('#resolve-head-btn');
+      if (headBtn) {
+        headBtn.addEventListener('click', () => this.resolveConflictChoice('head'));
+      }
+      const incomingBtn = this.conflictBannerEl.querySelector('#resolve-incoming-btn');
+      if (incomingBtn) {
+        incomingBtn.addEventListener('click', () => this.resolveConflictChoice('incoming'));
+      }
+    } else {
+      this.conflictBannerEl.style.display = 'none';
+    }
+  }
+
+  resolveConflictChoice(choice) {
+    let content = this.editorTextarea.value || '';
+    // Match standard conflict marker block
+    const conflictRegex = /<<<<<<<[^\n]*\n([\s\S]*?)=======\n([\s\S]*?)>>>>>>>[^\n]*/g;
+    content = content.replace(conflictRegex, (match, headPart, incomingPart) => {
+      return choice === 'head' ? headPart.trimEnd() : incomingPart.trimEnd();
+    });
+    this.editorTextarea.value = content;
+    this.saveCurrentFile();
+    this.checkConflictState();
   }
 
   saveCurrentFile() {
@@ -63,6 +112,7 @@ export class EditorView {
     const content = this.editorTextarea.value;
     this.repo.fs.writeFile(this.activeFile, content);
     this.editorStatusEl.textContent = `Saved ${this.activeFile}`;
+    this.checkConflictState();
     setTimeout(() => {
       if (this.editorStatusEl) this.editorStatusEl.textContent = `UTF-8 · ${this.activeFile || 'No file selected'}`;
     }, 1500);
@@ -74,6 +124,7 @@ export class EditorView {
     this.editorTextarea.value = content;
     this.editorTextarea.disabled = false;
     this.render();
+    this.checkConflictState();
   }
 
   render() {
@@ -129,5 +180,8 @@ export class EditorView {
       tab.innerHTML = `<span>📄 ${this.activeFile}</span>`;
       this.tabsContainerEl.appendChild(tab);
     }
+
+    this.checkConflictState();
   }
 }
+

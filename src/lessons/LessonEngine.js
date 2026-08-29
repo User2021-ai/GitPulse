@@ -91,6 +91,18 @@ export class LessonEngine {
   }
 
   /**
+   * Complete reset of all progress, completed tasks, and XP back to 0
+   */
+  resetProgressAndXP() {
+    this.completedTasks.clear();
+    this.completedLessons.clear();
+    this.totalXP = 0;
+    this.revealedHintIndex = -1;
+    this.persistProgress();
+    this.resetCurrentLesson();
+  }
+
+  /**
    * Next lesson
    */
   nextLesson() {

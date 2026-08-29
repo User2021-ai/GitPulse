@@ -304,4 +304,327 @@ export class GitRepository {
     this.isInitialized = false;
     this.notifyChange('reset');
   }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // STASH
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Save current working tree changes and staged files to stash stack (git stash)
+   */
+  stash(message) {
+    if (!this.isInitialized) throw new Error('fatal: not a git repository');
+    const status = this.getStatus();
+    const hasChanges = (status.modifiedNotStaged.length + status.stagedNew.length +
+      status.stagedModified.length + status.untracked.length) > 0;
+    if (!hasChanges) {
+      throw new Error('No local changes to save');
+    }
+
+    // Capture current working tree and index
+    const workingSnapshot = {};
+    for (const f of this.fs.listFiles()) {
+      workingSnapshot[f.path] = f.content;
+    }
+    const indexSnapshot = {};
+    for (const [path, entry] of this.index.entries) {
+      indexSnapshot[path] = entry.content;
+    }
+
+    const headSnapshot = this.getHeadSnapshot();
+    const stashMsg = message || `WIP on ${this.refs.currentBranch}: stash@{${this.stashStack.length}}`;
+    this.stashStack.push({
+      id: this.stashStack.length,
+      message: stashMsg,
+      workingSnapshot,
+      indexSnapshot,
+      branch: this.refs.currentBranch,
+      timestamp: Date.now()
+    });
+
+    // Reset working tree to HEAD
+    this.fs.loadSnapshot(headSnapshot);
+    this.index.clear();
+    this.notifyChange('stash');
+    return stashMsg;
+  }
+
+  /**
+   * Restore most recent stash (git stash pop)
+   */
+  stashPop() {
+    if (!this.isInitialized) throw new Error('fatal: not a git repository');
+    if (this.stashStack.length === 0) {
+      throw new Error('No stash entries found.');
+    }
+    const entry = this.stashStack.pop();
+    this.fs.loadSnapshot(entry.workingSnapshot);
+    this.notifyChange('stash-pop');
+    return entry;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // REVERT
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Create a revert commit that inverts the changes of a target commit (git revert)
+   * @param {string} commitHashOrShort
+   */
+  revert(commitHashOrShort) {
+    if (!this.isInitialized) throw new Error('fatal: not a git repository');
+    const target = this.objects.getCommit(commitHashOrShort);
+    if (!target) {
+      throw new Error(`fatal: bad revision '${commitHashOrShort}'`);
+    }
+
+    // Compute parent snapshot of the target commit (what it changed FROM)
+    const parentHash = target.parents[0] || null;
+    const parentSnapshot = parentHash
+      ? (this.objects.getCommit(parentHash)?.treeSnapshot || {})
+      : {};
+
+    // Build revert snapshot: apply inverse of target's changes onto current HEAD
+    const currentSnapshot = { ...this.getHeadSnapshot() };
+    for (const [path, targetContent] of Object.entries(target.treeSnapshot)) {
+      const beforeContent = parentSnapshot[path];
+      if (beforeContent === undefined) {
+        // Target added this file — revert removes it
+        delete currentSnapshot[path];
+      } else {
+        // Target changed this file — revert restores to before-state
+        currentSnapshot[path] = beforeContent;
+      }
+    }
+
+    const revertMsg = `Revert "${target.message}"`;
+    const headHash = this.refs.getHeadCommit();
+    const hash = GitObjectStore.generateHash(revertMsg, headHash ? [headHash] : [], currentSnapshot);
+    const revertCommit = new GitCommit({
+      hash,
+      parents: headHash ? [headHash] : [],
+      message: revertMsg,
+      treeSnapshot: currentSnapshot
+    });
+
+    this.objects.putCommit(revertCommit, 'revert');
+    if (!this.refs.isDetached) {
+      this.refs.setBranchCommit(this.refs.currentBranch, hash);
+    } else {
+      this.refs.setHeadDetached(hash);
+    }
+    this.fs.loadSnapshot(currentSnapshot);
+    this.index.clear();
+    this.notifyChange('revert');
+    return revertCommit;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // RESET
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Reset HEAD (and optionally working tree/index) to a target commit (git reset)
+   * @param {string} target - commit hash or 'HEAD~N'
+   * @param {'soft'|'mixed'|'hard'} mode
+   */
+  reset(target, mode = 'mixed') {
+    if (!this.isInitialized) throw new Error('fatal: not a git repository');
+
+    let targetHash;
+    if (target === 'HEAD' || !target) {
+      targetHash = this.refs.getHeadCommit();
+    } else if (/^HEAD~(\d+)$/.test(target)) {
+      const steps = parseInt(target.match(/^HEAD~(\d+)$/)[1]);
+      let curr = this.objects.getCommit(this.refs.getHeadCommit());
+      for (let i = 0; i < steps && curr; i++) {
+        curr = this.objects.getCommit(curr.parents[0]);
+      }
+      targetHash = curr?.hash || null;
+    } else {
+      const commit = this.objects.getCommit(target);
+      targetHash = commit?.hash || null;
+    }
+
+    if (!targetHash) throw new Error(`fatal: ambiguous argument '${target}'`);
+
+    const targetCommit = this.objects.getCommit(targetHash);
+
+    if (!this.refs.isDetached) {
+      this.refs.setBranchCommit(this.refs.currentBranch, targetHash);
+    } else {
+      this.refs.setHeadDetached(targetHash);
+    }
+
+    if (mode === 'mixed' || mode === 'hard') {
+      this.index.clear();
+    }
+    if (mode === 'hard' && targetCommit) {
+      this.fs.loadSnapshot(targetCommit.treeSnapshot);
+    }
+
+    this.notifyChange('reset');
+    return { mode, targetHash, targetCommit };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // REBASE
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Rebase current branch commits on top of a target branch (git rebase)
+   * Handles linear case only (no conflict detection in this implementation).
+   * @param {string} targetBranch
+   */
+  rebase(targetBranch) {
+    if (!this.isInitialized) throw new Error('fatal: not a git repository');
+    if (this.refs.isDetached) throw new Error('fatal: Cannot rebase in detached HEAD state.');
+
+    const currentBranch = this.refs.currentBranch;
+    if (currentBranch === targetBranch) {
+      throw new Error(`Already on '${currentBranch}'`);
+    }
+
+    const targetHash = this.refs.getBranchCommit(targetBranch);
+    if (!targetHash) throw new Error(`fatal: invalid upstream '${targetBranch}'`);
+
+    const currentHash = this.refs.getBranchCommit(currentBranch);
+    if (!currentHash) throw new Error('fatal: current branch has no commits to rebase');
+
+    const targetCommit = this.objects.getCommit(targetHash);
+
+    // Find commits on current branch not in target (simplified: all commits on current branch)
+    const currentChain = [];
+    let c = this.objects.getCommit(currentHash);
+    const visited = new Set();
+    while (c && !visited.has(c.hash)) {
+      visited.add(c.hash);
+      currentChain.unshift(c); // oldest first
+      c = this.objects.getCommit(c.parents[0]);
+    }
+
+    // Find commits that diverge from target (not in target's ancestry)
+    const targetAncestors = new Set();
+    let t = targetCommit;
+    const tv = new Set();
+    while (t && !tv.has(t.hash)) {
+      tv.add(t.hash);
+      targetAncestors.add(t.hash);
+      t = this.objects.getCommit(t.parents[0]);
+    }
+
+    const toReplay = currentChain.filter(commit => !targetAncestors.has(commit.hash));
+
+    if (toReplay.length === 0) {
+      // Already up to date
+      return { type: 'up-to-date' };
+    }
+
+    // Replay commits on top of target
+    let baseSnapshot = { ...targetCommit.treeSnapshot };
+    let baseHash = targetHash;
+    const newCommits = [];
+
+    for (const origCommit of toReplay) {
+      // Apply this commit's changes to the base snapshot
+      const newSnapshot = { ...baseSnapshot, ...origCommit.treeSnapshot };
+      const newHash = GitObjectStore.generateHash(
+        origCommit.message, [baseHash], newSnapshot
+      );
+      const newCommit = new GitCommit({
+        hash: newHash,
+        parents: [baseHash],
+        message: origCommit.message,
+        author: origCommit.author,
+        timestamp: Date.now(),
+        treeSnapshot: newSnapshot
+      });
+      this.objects.putCommit(newCommit, 'rebase');
+      newCommits.push(newCommit);
+      baseSnapshot = newSnapshot;
+      baseHash = newHash;
+    }
+
+    this.refs.setBranchCommit(currentBranch, baseHash);
+    this.fs.loadSnapshot(baseSnapshot);
+    this.index.clear();
+    this.notifyChange('rebase');
+    return { type: 'success', replayed: newCommits.length };
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // CHERRY-PICK
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Apply changes from a specific commit onto the current branch (git cherry-pick)
+   * @param {string} commitHashOrShort
+   */
+  cherryPick(commitHashOrShort) {
+    if (!this.isInitialized) throw new Error('fatal: not a git repository');
+    const source = this.objects.getCommit(commitHashOrShort);
+    if (!source) {
+      throw new Error(`fatal: bad revision '${commitHashOrShort}'`);
+    }
+
+    const headHash = this.refs.getHeadCommit();
+    const headSnapshot = this.getHeadSnapshot();
+
+    // Compute diff: what the source commit changed vs its parent
+    const sourceParentHash = source.parents[0];
+    const sourceParentSnapshot = sourceParentHash
+      ? (this.objects.getCommit(sourceParentHash)?.treeSnapshot || {})
+      : {};
+
+    // Apply source commit's changes on top of current HEAD
+    const newSnapshot = { ...headSnapshot };
+    for (const [path, content] of Object.entries(source.treeSnapshot)) {
+      if (content !== sourceParentSnapshot[path]) {
+        newSnapshot[path] = content;
+      }
+    }
+
+    const newHash = GitObjectStore.generateHash(source.message, headHash ? [headHash] : [], newSnapshot);
+    const cherryCommit = new GitCommit({
+      hash: newHash,
+      parents: headHash ? [headHash] : [],
+      message: source.message,
+      author: source.author,
+      timestamp: Date.now(),
+      treeSnapshot: newSnapshot
+    });
+
+    this.objects.putCommit(cherryCommit, 'cherry-pick');
+    if (!this.refs.isDetached) {
+      this.refs.setBranchCommit(this.refs.currentBranch, newHash);
+    } else {
+      this.refs.setHeadDetached(newHash);
+    }
+    this.fs.loadSnapshot(newSnapshot);
+    this.index.clear();
+    this.notifyChange('cherry-pick');
+    return cherryCommit;
+  }
+
+  // ─────────────────────────────────────────────────────────────────────────
+  // TAG
+  // ─────────────────────────────────────────────────────────────────────────
+
+  /**
+   * Create a tag on the current HEAD commit (git tag)
+   * @param {string} name
+   * @param {string|null} message - if provided, creates annotated tag
+   */
+  tag(name, message = null) {
+    if (!this.isInitialized) throw new Error('fatal: not a git repository');
+    if (this.refs.tags.has(name)) {
+      throw new Error(`fatal: tag '${name}' already exists`);
+    }
+    const headHash = this.refs.getHeadCommit();
+    if (!headHash) throw new Error('fatal: Failed to resolve HEAD as a valid ref');
+    this.refs.tags.set(name, { hash: headHash, message, annotated: !!message, timestamp: Date.now() });
+    this.notifyChange('tag');
+    return { name, hash: headHash, annotated: !!message };
+  }
 }
+

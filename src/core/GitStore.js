@@ -31,6 +31,8 @@ export class GitObjectStore {
   constructor() {
     /** @type {Map<string, GitCommit>} */
     this.commits = new Map();
+    /** @type {Array<{hash: string, shortHash: string, message: string, action: string, timestamp: number}>} */
+    this.reflog = [];
   }
 
   /**
@@ -55,9 +57,24 @@ export class GitObjectStore {
    * Put commit object into store
    * @param {GitCommit} commit 
    */
-  putCommit(commit) {
+  putCommit(commit, action = 'commit') {
     this.commits.set(commit.hash, commit);
+    this.reflog.unshift({
+      hash: commit.hash,
+      shortHash: commit.shortHash,
+      message: commit.message,
+      action,
+      timestamp: commit.timestamp
+    });
     return commit;
+  }
+
+  /**
+   * Get the reflog entries (most recent first)
+   * @returns {Array<{hash: string, shortHash: string, message: string, action: string, timestamp: number}>}
+   */
+  getReflog() {
+    return this.reflog;
   }
 
   /**
@@ -84,6 +101,7 @@ export class GitObjectStore {
 
   clear() {
     this.commits.clear();
+    this.reflog = [];
   }
 }
 

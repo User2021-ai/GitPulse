@@ -4,28 +4,34 @@
  * GitRepository, CommandRegistry, TerminalController, EditorView, GitGraphVisualizer, LessonEngine.
  *
  * Brand: GitPulse — Interactive Git & GitHub Learning Platform
- */
-
-import { GitRepository } from './core/GitRepository.js';
+ */import { GitRepository } from './core/GitRepository.js';
 import { CommandRegistry } from './commands/CommandRegistry.js';
 import { registerAllCommands } from './commands/gitCommands.js';
 import { GitGraphVisualizer } from './visualizer/GitGraphVisualizer.js';
 import { LessonEngine } from './lessons/LessonEngine.js';
 import { TerminalController } from './terminal/TerminalController.js';
 import { EditorView } from './ui/EditorView.js';
+import { GitHubSimulator } from './github/GitHubSimulator.js';
+import { GitGuideModal } from './ui/GitGuideModal.js';
 
 class App {
   constructor() {
     this.repo = new GitRepository();
     this.registry = new CommandRegistry();
+    this.currentMode = 'academy';
     registerAllCommands(this.registry);
 
     this.initVisualizer();
+    this.initGitHubSimulator();
     this.initTerminal();
     this.initEditor();
     this.initLessonEngine();
+    this.initGuideModal();
     this.initNavigation();
+    this.initResizablePanes();
+    this.initResetModal();
     this.initQuickChips();
+    this.initRightPaneTabs();
 
     // Subscribe to repository changes to re-render UI & graph
     this.repo.subscribe((repo, changeType) => {
@@ -39,6 +45,39 @@ class App {
   initVisualizer() {
     const container = document.getElementById('graph-container');
     this.visualizer = new GitGraphVisualizer(container);
+  }
+
+  initGitHubSimulator() {
+    const container = document.getElementById('github-container');
+    this.githubSimulator = new GitHubSimulator(this.repo, container);
+  }
+
+  initGuideModal() {
+    this.guideModal = new GitGuideModal();
+  }
+
+  initRightPaneTabs() {
+    const graphTabBtn = document.getElementById('tab-graph-btn');
+    const ghTabBtn = document.getElementById('tab-github-btn');
+    const graphView = document.getElementById('graph-view-wrapper');
+    const ghView = document.getElementById('github-view-wrapper');
+
+    if (!graphTabBtn || !ghTabBtn) return;
+
+    graphTabBtn.addEventListener('click', () => {
+      graphTabBtn.classList.add('active');
+      ghTabBtn.classList.remove('active');
+      graphView.style.display = 'block';
+      ghView.style.display = 'none';
+    });
+
+    ghTabBtn.addEventListener('click', () => {
+      ghTabBtn.classList.add('active');
+      graphTabBtn.classList.remove('active');
+      ghView.style.display = 'block';
+      ghView.style.display = 'none';
+      this.githubSimulator.render();
+    });
   }
 
   initTerminal() {
@@ -90,14 +129,6 @@ class App {
       this.lessonEngine.revealNextHint();
     });
 
-    // Reset lesson button
-    document.getElementById('reset-lesson-btn').addEventListener('click', () => {
-      if (confirm('Reset current lesson to starting state?')) {
-        this.lessonEngine.resetCurrentLesson();
-        this.terminal.appendLine('\x1b[33m↺ Lesson state has been reset.\x1b[0m');
-      }
-    });
-
     // Modal next lesson button
     document.getElementById('modal-next-btn').addEventListener('click', () => {
       document.getElementById('success-modal').classList.remove('open');
@@ -105,22 +136,161 @@ class App {
     });
   }
 
+  initResetModal() {
+    const resetBtn = document.getElementById('reset-lesson-btn');
+    const resetModal = document.getElementById('reset-confirm-modal');
+    const cancelBtn = document.getElementById('cancel-reset-btn');
+    const confirmBtn = document.getElementById('confirm-reset-btn');
+
+    if (!resetBtn || !resetModal) return;
+
+    resetBtn.addEventListener('click', () => {
+      resetModal.classList.add('open');
+    });
+
+    cancelBtn?.addEventListener('click', () => {
+      resetModal.classList.remove('open');
+    });
+
+    resetModal.addEventListener('click', (e) => {
+      if (e.target === resetModal) resetModal.classList.remove('open');
+    });
+
+    confirmBtn?.addEventListener('click', () => {
+      resetModal.classList.remove('open');
+      this.lessonEngine.resetProgressAndXP();
+      this.terminal.appendLine('\x1b[33m↺ Lesson state and XP have been reset to 0 XP.\x1b[0m');
+      this.handleRepoChange('reset');
+    });
+  }
+
+  initResizablePanes() {
+    const grid = document.getElementById('workspace-grid');
+    const resizerLeft = document.getElementById('resizer-left');
+    const resizerRight = document.getElementById('resizer-right');
+
+    let isDraggingLeft = false;
+    let isDraggingRight = false;
+
+    if (resizerLeft) {
+      resizerLeft.addEventListener('mousedown', (e) => {
+        isDraggingLeft = true;
+        resizerLeft.classList.add('dragging');
+        document.body.classList.add('is-resizing');
+        e.preventDefault();
+      });
+    }
+
+    if (resizerRight) {
+      resizerRight.addEventListener('mousedown', (e) => {
+        isDraggingRight = true;
+        resizerRight.classList.add('dragging');
+        document.body.classList.add('is-resizing');
+        e.preventDefault();
+      });
+    }
+
+    document.addEventListener('mousemove', (e) => {
+      if (!grid) return;
+      if (isDraggingLeft) {
+        const gridRect = grid.getBoundingClientRect();
+        const newWidth = Math.max(220, Math.min(500, e.clientX - gridRect.left));
+        grid.style.setProperty('--lesson-pane-w', `${newWidth}px`);
+        try { localStorage.setItem('gitpulse_lesson_w', `${newWidth}px`); } catch (err) {}
+      } else if (isDraggingRight) {
+        const gridRect = grid.getBoundingClientRect();
+        const newWidth = Math.max(260, Math.min(600, gridRect.right - e.clientX));
+        grid.style.setProperty('--graph-pane-w', `${newWidth}px`);
+        try { localStorage.setItem('gitpulse_graph_w', `${newWidth}px`); } catch (err) {}
+      }
+    });
+
+    document.addEventListener('mouseup', () => {
+      if (isDraggingLeft || isDraggingRight) {
+        isDraggingLeft = false;
+        isDraggingRight = false;
+        resizerLeft?.classList.remove('dragging');
+        resizerRight?.classList.remove('dragging');
+        document.body.classList.remove('is-resizing');
+      }
+    });
+
+    // Restore saved widths
+    try {
+      const savedLessonW = localStorage.getItem('gitpulse_lesson_w');
+      const savedGraphW = localStorage.getItem('gitpulse_graph_w');
+      if (savedLessonW) grid.style.setProperty('--lesson-pane-w', savedLessonW);
+      if (savedGraphW) grid.style.setProperty('--graph-pane-w', savedGraphW);
+    } catch (e) {}
+  }
+
   initNavigation() {
     const academyBtn = document.getElementById('mode-academy-btn');
     const sandboxBtn = document.getElementById('mode-sandbox-btn');
+    const guideBtn = document.getElementById('nav-guide-btn');
     const lessonPane = document.getElementById('lesson-pane');
+    const grid = document.getElementById('workspace-grid');
+    const guideView = document.getElementById('guide-fullpage-view');
+    const cheatViewEl = document.getElementById('cheatsheet-fullpage-view');
+    const glossaryViewEl = document.getElementById('glossary-fullpage-view');
 
     academyBtn.addEventListener('click', () => {
+      this.currentMode = 'academy';
       academyBtn.classList.add('active');
       sandboxBtn.classList.remove('active');
-      lessonPane.style.display = 'flex';
+      guideBtn?.classList.remove('active');
+      document.getElementById('nav-cheatsheet-btn')?.classList.remove('active');
+      document.getElementById('nav-glossary-btn')?.classList.remove('active');
+
+      if (guideView) guideView.style.display = 'none';
+      if (cheatViewEl) cheatViewEl.style.display = 'none';
+      if (glossaryViewEl) glossaryViewEl.style.display = 'none';
+      if (grid) {
+        grid.style.display = 'grid';
+        grid.style.gridTemplateColumns = ''; // restore CSS variable-based template
+        grid.classList.remove('sandbox-mode');
+      }
+      if (lessonPane) {
+        lessonPane.style.display = 'flex';
+        lessonPane.style.visibility = '';
+        lessonPane.style.width = '';
+        lessonPane.style.overflow = '';
+      }
+      const rLeft = document.getElementById('resizer-left');
+      if (rLeft) { rLeft.style.display = ''; rLeft.style.visibility = ''; }
+
       this.lessonEngine.loadLesson(this.lessonEngine.currentLessonIndex);
     });
 
     sandboxBtn.addEventListener('click', () => {
+      this.currentMode = 'sandbox';
       sandboxBtn.classList.add('active');
       academyBtn.classList.remove('active');
-      lessonPane.style.display = 'none';
+      guideBtn?.classList.remove('active');
+      document.getElementById('nav-cheatsheet-btn')?.classList.remove('active');
+      document.getElementById('nav-glossary-btn')?.classList.remove('active');
+
+      if (guideView) guideView.style.display = 'none';
+      if (cheatViewEl) cheatViewEl.style.display = 'none';
+      if (glossaryViewEl) glossaryViewEl.style.display = 'none';
+      if (grid) {
+        grid.style.display = 'grid';
+        // Switch to 2-column balanced layout for sandbox (no lesson pane)
+        grid.style.gridTemplateColumns = `0px 0px minmax(400px, 1.1fr) 5px minmax(360px, 1fr)`;
+        grid.classList.add('sandbox-mode');
+      }
+      if (lessonPane) {
+        // visibility (not display:none) so it stays a zero-width grid item —
+        // display:none would remove it from grid auto-placement and shift
+        // every later column left, collapsing the editor/terminal pane.
+        lessonPane.style.visibility = 'hidden';
+        lessonPane.style.width = '0';
+        lessonPane.style.overflow = 'hidden';
+      }
+      // Resizer-left hidden in sandbox (visibility, same reason as above)
+      const rLeft = document.getElementById('resizer-left');
+      if (rLeft) rLeft.style.visibility = 'hidden';
+
       this.repo.resetAll();
       this.repo.init('main');
       this.repo.fs.writeFile('index.js', '// Welcome to the GitPulse Free Sandbox!\n// Experiment with any Git command below.\n\nconsole.log("Hello, Git!");');
@@ -128,6 +298,81 @@ class App {
       this.terminal.appendLine('\x1b[32m⚡ GitPulse Free Sandbox ready — experiment freely!\x1b[0m');
       this.terminal.appendLine('\x1b[36mTip: Start with `git init` then `git add .` and `git commit -m "Init"`\x1b[0m');
       this.handleRepoChange('sandbox');
+    });
+
+    const glossaryBtn = document.getElementById('nav-glossary-btn');
+    const glossaryView = document.getElementById('glossary-fullpage-view');
+    const cheatsheetBtn = document.getElementById('nav-cheatsheet-btn');
+    const cheatView = document.getElementById('cheatsheet-fullpage-view');
+
+    guideBtn?.addEventListener('click', () => {
+      this.currentMode = 'reference';
+      guideBtn.classList.add('active');
+      academyBtn.classList.remove('active');
+      sandboxBtn.classList.remove('active');
+      cheatsheetBtn?.classList.remove('active');
+      glossaryBtn?.classList.remove('active');
+
+      if (grid) grid.style.display = 'none';
+      if (cheatView) cheatView.style.display = 'none';
+      if (glossaryView) glossaryView.style.display = 'none';
+      if (guideView) {
+        guideView.style.display = 'flex';
+        this.guideModal.render();
+      }
+    });
+
+    cheatsheetBtn?.addEventListener('click', () => {
+      this.currentMode = 'reference';
+      cheatsheetBtn.classList.add('active');
+      academyBtn.classList.remove('active');
+      sandboxBtn.classList.remove('active');
+      guideBtn?.classList.remove('active');
+      glossaryBtn?.classList.remove('active');
+
+      if (grid) grid.style.display = 'none';
+      if (guideView) guideView.style.display = 'none';
+      if (glossaryView) glossaryView.style.display = 'none';
+      if (cheatView) cheatView.style.display = 'flex';
+    });
+
+    glossaryBtn?.addEventListener('click', () => {
+      this.currentMode = 'reference';
+      glossaryBtn.classList.add('active');
+      academyBtn.classList.remove('active');
+      sandboxBtn.classList.remove('active');
+      guideBtn?.classList.remove('active');
+      cheatsheetBtn?.classList.remove('active');
+
+      if (grid) grid.style.display = 'none';
+      if (guideView) guideView.style.display = 'none';
+      if (cheatView) cheatView.style.display = 'none';
+      if (glossaryView) glossaryView.style.display = 'flex';
+    });
+
+    // Glossary "← Back" button
+    document.getElementById('glossary-back-btn')?.addEventListener('click', () => {
+      academyBtn.click();
+    });
+
+    // Cheatsheet "Run" buttons — switch to sandbox and paste command
+    document.querySelectorAll('.cs-run-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.getAttribute('data-cmd');
+        // Switch to Academy view first (keeps repo context)
+        academyBtn.click();
+        const termInput = document.getElementById('terminal-input');
+        if (termInput) {
+          termInput.value = cmd;
+          termInput.focus();
+        }
+      });
+    });
+
+    // Cheatsheet "← Back" button
+    const cheatBackBtn = document.getElementById('cheatsheet-back-btn');
+    cheatBackBtn?.addEventListener('click', () => {
+      academyBtn.click();
     });
   }
 
@@ -145,10 +390,11 @@ class App {
   handleRepoChange(changeType) {
     this.visualizer.render(this.repo);
     this.editorView.render();
+    if (this.githubSimulator) this.githubSimulator.render();
     this.terminal.updatePrompt();
     this.updateFlowDiagram();
 
-    if (this.lessonEngine) {
+    if (this.lessonEngine && this.currentMode !== 'sandbox') {
       const isComplete = this.lessonEngine.checkObjectives();
       if (isComplete && changeType !== 'init' && changeType !== 'reset') {
         const modal = document.getElementById('success-modal');
