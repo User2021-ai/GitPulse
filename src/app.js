@@ -19,6 +19,12 @@ class App {
     this.repo = new GitRepository();
     this.registry = new CommandRegistry();
     this.currentMode = 'academy';
+    // Academy and Sandbox share one GitRepository instance. This tracks
+    // which of them last seeded/owns its current contents, so switching
+    // to a *reference* page (Cheatsheet/Glossary/Guide) and back never
+    // touches the repo, while switching between Academy <-> Sandbox only
+    // reseeds when the repo actually needs to change owners.
+    this.repoOwner = 'academy';
     registerAllCommands(this.registry);
 
     this.initVisualizer();
@@ -170,10 +176,12 @@ class App {
         if (outputEl) outputEl.innerHTML = '';
         this.terminal.appendLine('\x1b[33m↺ Sandbox has been reset.\x1b[0m');
         this.terminal.appendLine('\x1b[32m⚡ GitPulse Free Sandbox ready — experiment freely!\x1b[0m');
+        this.repoOwner = 'sandbox';
         this.handleRepoChange('sandbox');
       } else {
         this.lessonEngine.resetProgressAndXP();
         this.terminal.appendLine('\x1b[33m↺ Lesson state and XP have been reset to 0 XP.\x1b[0m');
+        this.repoOwner = 'academy';
         this.handleRepoChange('reset');
       }
     });
@@ -274,7 +282,16 @@ class App {
       const rLeft = document.getElementById('resizer-left');
       if (rLeft) { rLeft.style.display = ''; rLeft.style.visibility = ''; }
 
-      this.lessonEngine.loadLesson(this.lessonEngine.currentLessonIndex);
+      // Only reload (and reset) the lesson if the shared repo is currently
+      // holding Sandbox contents — merely passing through a reference page
+      // (Cheatsheet/Glossary/Guide) never touches the repo, so returning
+      // to Academy from one of those must not wipe in-progress lesson work.
+      if (this.repoOwner !== 'academy') {
+        this.lessonEngine.loadLesson(this.lessonEngine.currentLessonIndex);
+        this.repoOwner = 'academy';
+      } else {
+        this.handleRepoChange('nav');
+      }
     });
 
     sandboxBtn.addEventListener('click', () => {
@@ -306,12 +323,19 @@ class App {
       const rLeft = document.getElementById('resizer-left');
       if (rLeft) rLeft.style.visibility = 'hidden';
 
-      this.repo.resetAll();
-      this.repo.init('main');
-      this.repo.fs.writeFile('index.js', '// Welcome to the GitPulse Free Sandbox!\n// Experiment with any Git command below.\n\nconsole.log("Hello, Git!");');
-      this.repo.fs.writeFile('README.md', '# My Project\n\nA sandbox repository to experiment with Git.\n');
-      this.terminal.appendLine('\x1b[32m⚡ GitPulse Free Sandbox ready — experiment freely!\x1b[0m');
-      this.terminal.appendLine('\x1b[36mTip: Start with `git init` then `git add .` and `git commit -m "Init"`\x1b[0m');
+      // Only seed a fresh sandbox repo if the shared repo isn't already
+      // Sandbox's — merely passing through a reference page (Cheatsheet/
+      // Glossary/Guide) never touches the repo, so returning to Sandbox
+      // from one of those must not wipe your commits/graph.
+      if (this.repoOwner !== 'sandbox') {
+        this.repo.resetAll();
+        this.repo.init('main');
+        this.repo.fs.writeFile('index.js', '// Welcome to the GitPulse Free Sandbox!\n// Experiment with any Git command below.\n\nconsole.log("Hello, Git!");');
+        this.repo.fs.writeFile('README.md', '# My Project\n\nA sandbox repository to experiment with Git.\n');
+        this.terminal.appendLine('\x1b[32m⚡ GitPulse Free Sandbox ready — experiment freely!\x1b[0m');
+        this.terminal.appendLine('\x1b[36mTip: Start with `git init` then `git add .` and `git commit -m "Init"`\x1b[0m');
+        this.repoOwner = 'sandbox';
+      }
       this.handleRepoChange('sandbox');
     });
 
@@ -410,8 +434,12 @@ class App {
     this.updateFlowDiagram();
 
     if (this.lessonEngine && this.currentMode !== 'sandbox') {
-      const isComplete = this.lessonEngine.checkObjectives();
-      if (isComplete && changeType !== 'init' && changeType !== 'reset') {
+      // lessonNewlyCompleted (not allDone) so the modal only pops the one
+      // time completion actually happens — otherwise it re-fires on every
+      // later re-render of an already-finished lesson (e.g. just tabbing
+      // back into Academy from a reference page).
+      const { lessonNewlyCompleted } = this.lessonEngine.checkObjectives();
+      if (lessonNewlyCompleted && changeType !== 'init' && changeType !== 'reset') {
         const modal = document.getElementById('success-modal');
         const modalDesc = document.getElementById('modal-desc');
         const lesson = this.lessonEngine.currentLesson;

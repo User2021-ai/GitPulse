@@ -145,10 +145,12 @@ export class LessonEngine {
 
     // Check if entire lesson completed
     const allDone = lesson.tasks.every(t => this.completedTasks.has(`${lesson.id}_${t.id}`));
+    let lessonNewlyCompleted = false;
     if (allDone && !this.completedLessons.has(lesson.id)) {
       this.completedLessons.add(lesson.id);
       this.totalXP += (lesson.xpReward || 50);
       anyNewlyCompleted = true;
+      lessonNewlyCompleted = true;
       this.persistProgress();
     }
 
@@ -156,7 +158,12 @@ export class LessonEngine {
       this.notify();
     }
 
-    return allDone;
+    // allDone: kept for backward compatibility (truthy whenever the lesson
+    // is complete, even on repeat calls). lessonNewlyCompleted: true only
+    // on the single call where completion actually just happened — use
+    // this to decide whether to show a one-time "lesson complete" modal,
+    // since allDone stays true on every later re-check of a finished lesson.
+    return { allDone, lessonNewlyCompleted };
   }
 
   persistProgress() {
