@@ -1,5 +1,7 @@
 # GitPulse
 
+**Live demo: [user2021-ai.github.io/GitPulse](https://user2021-ai.github.io/GitPulse/)**
+
 **GitPulse** is an interactive, browser-based Git & GitHub learning platform. It runs a fully client-side virtual Git engine, a real-time SVG Git graph visualizer, an in-browser code editor, and a simulated GitHub remote, so you can learn Git by actually doing it, with zero risk to a real repository.
 
 Live modes:
