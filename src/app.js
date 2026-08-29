@@ -16,15 +16,18 @@ import { GitGuideModal } from './ui/GitGuideModal.js';
 
 class App {
   constructor() {
-    this.repo = new GitRepository();
+    // Academy and Sandbox each get their OWN GitRepository instance so
+    // navigating between them (directly, or via any reference page in
+    // between) never resets or loses the other one's commits/graph.
+    // this.repo always points at whichever instance is currently active;
+    // it gets swapped (along with terminal/editorView/githubSimulator's
+    // own .repo references) whenever the mode changes.
+    this.academyRepo = new GitRepository();
+    this.sandboxRepo = new GitRepository();
+    this.repo = this.academyRepo;
     this.registry = new CommandRegistry();
     this.currentMode = 'academy';
-    // Academy and Sandbox share one GitRepository instance. This tracks
-    // which of them last seeded/owns its current contents, so switching
-    // to a *reference* page (Cheatsheet/Glossary/Guide) and back never
-    // touches the repo, while switching between Academy <-> Sandbox only
-    // reseeds when the repo actually needs to change owners.
-    this.repoOwner = 'academy';
+    this.sandboxSeeded = false;
     registerAllCommands(this.registry);
 
     this.initVisualizer();
@@ -39,12 +42,17 @@ class App {
     this.initQuickChips();
     this.initRightPaneTabs();
 
-    // Subscribe to repository changes to re-render UI & graph
-    this.repo.subscribe((repo, changeType) => {
-      this.handleRepoChange(changeType);
+    // Subscribe to repository changes to re-render UI & graph. Each repo
+    // notifies independently, but we only re-render when the repo that
+    // changed is the one currently on screen.
+    this.academyRepo.subscribe((repo, changeType) => {
+      if (this.repo === this.academyRepo) this.handleRepoChange(changeType);
+    });
+    this.sandboxRepo.subscribe((repo, changeType) => {
+      if (this.repo === this.sandboxRepo) this.handleRepoChange(changeType);
     });
 
-    // Load initial lesson
+    // Load initial lesson (always operates on academyRepo)
     this.lessonEngine.loadLesson(0);
   }
 
@@ -55,7 +63,12 @@ class App {
 
   initGitHubSimulator() {
     const container = document.getElementById('github-container');
-    this.githubSimulator = new GitHubSimulator(this.repo, container);
+    // One simulator per repo (it attaches itself to repo.simulator for
+    // push/fetch interception), sharing the same DOM container — only the
+    // active one's render() is ever called.
+    this.academyGithubSim = new GitHubSimulator(this.academyRepo, container);
+    this.sandboxGithubSim = new GitHubSimulator(this.sandboxRepo, container);
+    this.githubSimulator = this.academyGithubSim;
   }
 
   initGuideModal() {
@@ -108,7 +121,10 @@ class App {
   }
 
   initLessonEngine() {
-    this.lessonEngine = new LessonEngine(this.repo);
+    // Always bound to academyRepo specifically (not the this.repo pointer,
+    // which moves between Academy/Sandbox) — lessons only ever act on the
+    // Academy repo, regardless of which mode is currently on screen.
+    this.lessonEngine = new LessonEngine(this.academyRepo);
     this.lessonSelectEl = document.getElementById('lesson-select');
 
     // Populate lesson dropdown
@@ -176,12 +192,10 @@ class App {
         if (outputEl) outputEl.innerHTML = '';
         this.terminal.appendLine('\x1b[33m↺ Sandbox has been reset.\x1b[0m');
         this.terminal.appendLine('\x1b[32m⚡ GitPulse Free Sandbox ready — experiment freely!\x1b[0m');
-        this.repoOwner = 'sandbox';
         this.handleRepoChange('sandbox');
       } else {
         this.lessonEngine.resetProgressAndXP();
         this.terminal.appendLine('\x1b[33m↺ Lesson state and XP have been reset to 0 XP.\x1b[0m');
-        this.repoOwner = 'academy';
         this.handleRepoChange('reset');
       }
     });
@@ -282,16 +296,14 @@ class App {
       const rLeft = document.getElementById('resizer-left');
       if (rLeft) { rLeft.style.display = ''; rLeft.style.visibility = ''; }
 
-      // Only reload (and reset) the lesson if the shared repo is currently
-      // holding Sandbox contents — merely passing through a reference page
-      // (Cheatsheet/Glossary/Guide) never touches the repo, so returning
-      // to Academy from one of those must not wipe in-progress lesson work.
-      if (this.repoOwner !== 'academy') {
-        this.lessonEngine.loadLesson(this.lessonEngine.currentLessonIndex);
-        this.repoOwner = 'academy';
-      } else {
-        this.handleRepoChange('nav');
-      }
+      // academyRepo is a dedicated instance that only Academy ever writes
+      // to, so it always still holds whatever state the lesson was left
+      // in — just point the shared UI components back at it and re-render.
+      this.repo = this.academyRepo;
+      this.terminal.repo = this.academyRepo;
+      this.editorView.repo = this.academyRepo;
+      this.githubSimulator = this.academyGithubSim;
+      this.handleRepoChange('nav');
     });
 
     sandboxBtn.addEventListener('click', () => {
@@ -323,18 +335,22 @@ class App {
       const rLeft = document.getElementById('resizer-left');
       if (rLeft) rLeft.style.visibility = 'hidden';
 
-      // Only seed a fresh sandbox repo if the shared repo isn't already
-      // Sandbox's — merely passing through a reference page (Cheatsheet/
-      // Glossary/Guide) never touches the repo, so returning to Sandbox
-      // from one of those must not wipe your commits/graph.
-      if (this.repoOwner !== 'sandbox') {
+      this.repo = this.sandboxRepo;
+      this.terminal.repo = this.sandboxRepo;
+      this.editorView.repo = this.sandboxRepo;
+      this.githubSimulator = this.sandboxGithubSim;
+
+      // sandboxRepo is its own dedicated instance, so it keeps whatever
+      // you left it in — only seed it with starter files the very first
+      // time Sandbox is ever entered this session.
+      if (!this.sandboxSeeded) {
         this.repo.resetAll();
         this.repo.init('main');
         this.repo.fs.writeFile('index.js', '// Welcome to the GitPulse Free Sandbox!\n// Experiment with any Git command below.\n\nconsole.log("Hello, Git!");');
         this.repo.fs.writeFile('README.md', '# My Project\n\nA sandbox repository to experiment with Git.\n');
         this.terminal.appendLine('\x1b[32m⚡ GitPulse Free Sandbox ready — experiment freely!\x1b[0m');
         this.terminal.appendLine('\x1b[36mTip: Start with `git init` then `git add .` and `git commit -m "Init"`\x1b[0m');
-        this.repoOwner = 'sandbox';
+        this.sandboxSeeded = true;
       }
       this.handleRepoChange('sandbox');
     });
