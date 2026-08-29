@@ -140,9 +140,9 @@ Pure client-side: HTML5, vanilla CSS3 (custom-property design tokens), ES Module
 
 ---
 
-## Contributing / Who Can Change the Code
+## Ownership
 
-This repo lives at [github.com/User2021-ai/GitPulse](https://github.com/User2021-ai/GitPulse). By default, **only accounts you explicitly add as collaborators** (or members of a team with write access, if this repo is moved into an organization) can push directly to it. Everyone else can only **fork** the repository and open a **Pull Request**, which changes nothing until you personally review and merge it. If you want extra safety, enable branch protection rules on `main` (Settings > Branches) to require PR review before merging, even for collaborators.
+This repository is owned and maintained solely by [User2021-ai](https://github.com/User2021-ai). Pushes to `main` are restricted to the repository owner.
 
 ---
 
