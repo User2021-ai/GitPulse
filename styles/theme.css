@@ -1,27 +1,27 @@
 /* GitPulse Design System & Core Theme Tokens */
 :root {
-  --bg: #0C0F18;
-  --bg-deep: #080B12;
-  --surface: #111827;
-  --surface-2: #1A2232;
-  --surface-3: #1F2A3C;
-  --line: #1E2D45;
-  --line-focus: #334566;
+  --bg: #161412;
+  --bg-deep: #0F0D0B;
+  --surface: #1F1C19;
+  --surface-2: #29241F;
+  --surface-3: #332C24;
+  --line: #3A332A;
+  --line-focus: #55493A;
 
-  --text: #E6E8EF;
-  --text-muted: #8891AA;
-  --text-dim: #505870;
+  --text: #EDE6DA;
+  --text-muted: #8C8477;
+  --text-dim: #5C5648;
 
-  /* GitPulse brand accent — electric indigo → teal gradient */
-  --accent: #6366F1;
-  --accent-light: #818CF8;
-  --accent-dim: #4F46E5;
-  --accent-glow: rgba(99, 102, 241, 0.28);
-  --accent-bg: rgba(99, 102, 241, 0.12);
+  /* GitPulse brand accent — aged brass/gold, "commit as ledger stamp" */
+  --accent: #D4A24E;
+  --accent-light: #E3BC72;
+  --accent-dim: #B3853A;
+  --accent-glow: rgba(212, 162, 78, 0.28);
+  --accent-bg: rgba(212, 162, 78, 0.12);
 
-  --ok: #10B981;
-  --ok-glow: rgba(16, 185, 129, 0.28);
-  --ok-bg: rgba(16, 185, 129, 0.12);
+  --ok: #4E7D4E;
+  --ok-glow: rgba(78, 125, 78, 0.28);
+  --ok-bg: rgba(78, 125, 78, 0.12);
 
   --critical: #EF4444;
   --critical-glow: rgba(239, 68, 68, 0.28);
@@ -34,8 +34,8 @@
   --info-glow: rgba(34, 211, 238, 0.25);
   --info-bg: rgba(34, 211, 238, 0.12);
 
-  --staged-color: #A78BFA;
-  --staged-bg: rgba(167, 139, 250, 0.12);
+  --staged-color: #4E7D4E;
+  --staged-bg: rgba(78, 125, 78, 0.12);
 
   --font-display: 'Inter', system-ui, -apple-system, sans-serif;
   --font-body: 'Inter', system-ui, -apple-system, sans-serif;
