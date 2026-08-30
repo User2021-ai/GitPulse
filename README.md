@@ -140,12 +140,6 @@ Pure client-side: HTML5, vanilla CSS3 (custom-property design tokens), ES Module
 
 ---
 
-## Ownership
-
-This repository is owned and maintained solely by [User2021-ai](https://github.com/User2021-ai). Pushes to `main` are restricted to the repository owner.
-
----
-
 ## Security Notes
 
 - No secrets, passwords, API keys, or tokens are committed in this repository. The app is 100% client-side and simulated.
