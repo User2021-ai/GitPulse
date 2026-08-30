@@ -11,8 +11,6 @@ Live modes:
 - **Glossary**: every command listed with a one-line plain-English meaning.
 - **Cheatsheet**: every essential command grouped by task, with one-click "Run" into the terminal.
 
-Because it's pure standard web technology (HTML5, vanilla CSS3, ES Modules, vanilla JavaScript), **no build step, bundler, or Node.js compilation is required** to run it.
-
 ---
 
 ## Quick Start
