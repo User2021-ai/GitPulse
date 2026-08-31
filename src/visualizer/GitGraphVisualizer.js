@@ -21,6 +21,7 @@ export class GitGraphVisualizer {
 
     this.selectedCommitHash = null;
     this.zoom = 1;
+    this.suppressNextCommitClick = false;
     this.laneColors = [
       '#F2A65A', // Orange/Amber (Main)
       '#38BDF8', // Sky Blue
@@ -92,6 +93,7 @@ export class GitGraphVisualizer {
     // Attach click listeners to commit nodes & text labels
     this.container.querySelectorAll('.commit-group').forEach(el => {
       el.addEventListener('click', () => {
+        if (this.suppressNextCommitClick) return;
         const hash = el.getAttribute('data-hash');
         this.selectCommit(hash, repo);
       });
@@ -143,10 +145,12 @@ export class GitGraphVisualizer {
     let startY = 0;
     let startLeft = 0;
     let startTop = 0;
+    let moved = false;
 
     const pointerDown = (event) => {
-      if (event.button !== 0 || event.target.closest('.commit-group, .graph-viewport-controls')) return;
+      if (event.button !== 0 || event.target.closest('.graph-viewport-controls')) return;
       dragging = true;
+      moved = false;
       startX = event.clientX;
       startY = event.clientY;
       startLeft = this.container.scrollLeft;
@@ -157,12 +161,21 @@ export class GitGraphVisualizer {
     };
     const pointerMove = (event) => {
       if (!dragging) return;
+      if (Math.abs(event.clientX - startX) > 4 || Math.abs(event.clientY - startY) > 4) {
+        moved = true;
+      }
       this.container.scrollLeft = startLeft - (event.clientX - startX);
       this.container.scrollTop = startTop - (event.clientY - startY);
     };
     const pointerUp = (event) => {
       if (!dragging) return;
       dragging = false;
+      if (moved) {
+        // The browser dispatches click after pointerup. Keep the guard active
+        // through that click, then restore normal commit inspection.
+        this.suppressNextCommitClick = true;
+        setTimeout(() => { this.suppressNextCommitClick = false; }, 0);
+      }
       this.container.classList.remove('is-panning');
       this.container.releasePointerCapture?.(event.pointerId);
     };

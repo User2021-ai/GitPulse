@@ -922,14 +922,15 @@ body.is-resizing .pane-resizer {
 .graph-viewport-controls {
   position: sticky;
   top: 8px;
-  left: 8px;
+  left: max(8px, calc(100% - 198px));
   z-index: 5;
   display: flex;
   align-items: center;
   gap: 4px;
   height: fit-content;
   padding: 4px;
-  margin-right: -190px;
+  width: max-content;
+  margin-right: -198px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
@@ -2389,4 +2390,3 @@ body.is-resizing .pane-resizer {
   .cs-row { grid-template-columns: 1fr; row-gap: 4px; }
   .cs-run-btn { justify-self: start; }
 }
-
