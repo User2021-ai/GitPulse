@@ -10,7 +10,9 @@ import { CommandRegistry } from './commands/CommandRegistry.js';
 // after a static deployment adds or changes terminal commands.
 import { registerAllCommands } from './commands/gitCommands.js?v=063594b';
 import { registerAdvancedCommands } from './commands/advancedCommands.js';
-import { GitGraphVisualizer } from './visualizer/GitGraphVisualizer.js';
+// Version the graph module so static hosts cannot leave browsers on a stale
+// visualizer after interaction controls are deployed.
+import { GitGraphVisualizer } from './visualizer/GitGraphVisualizer.js?v=graph-nav-2';
 import { LessonEngine } from './lessons/LessonEngine.js';
 import { TerminalController } from './terminal/TerminalController.js';
 import { EditorView } from './ui/EditorView.js';
@@ -240,7 +242,8 @@ class App {
         try { localStorage.setItem('gitpulse_lesson_w', `${newWidth}px`); } catch (err) {}
       } else if (isDraggingRight) {
         const gridRect = grid.getBoundingClientRect();
-        const newWidth = Math.max(260, Math.min(600, gridRect.right - e.clientX));
+        const maxWidth = Math.max(260, gridRect.width - 360);
+        const newWidth = Math.max(260, Math.min(maxWidth, gridRect.right - e.clientX));
         grid.style.setProperty('--graph-pane-w', `${newWidth}px`);
         try { localStorage.setItem('gitpulse_graph_w', `${newWidth}px`); } catch (err) {}
       }
