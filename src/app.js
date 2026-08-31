@@ -8,7 +8,7 @@
 import { CommandRegistry } from './commands/CommandRegistry.js';
 // Keep the command catalog versioned so browsers do not reuse an older engine
 // after a static deployment adds or changes terminal commands.
-import { registerAllCommands } from './commands/gitCommands.js?v=063594b';
+import { registerAllCommands } from './commands/gitCommands.js?v=worktree-1';
 import { registerAdvancedCommands } from './commands/advancedCommands.js';
 // Version the graph module so static hosts cannot leave browsers on a stale
 // visualizer after interaction controls are deployed.

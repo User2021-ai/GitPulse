@@ -18,6 +18,7 @@ export function registerAllCommands(registry) {
           '  git log [--oneline]    View commit history',
           '  git show [commit]      Show commit details and changes',
           '  git branch [-a] [name] List or create branch',
+          '  git worktree list       List linked working trees',
           '  git switch [-c] <name> Switch branch',
           '  git switch --detach <commit> Inspect a commit without a branch',
           '  git merge <branch>     Merge branch into current HEAD',
@@ -147,6 +148,34 @@ export function registerAllCommands(registry) {
       }
 
       return { success: true, output: lines.join('\n') };
+    }
+  });
+
+  registry.register('git_worktree', {
+    execute(repo, args) {
+      if (!repo.isInitialized) {
+        return { success: false, output: 'fatal: not a git repository (or any of the parent directories): .git' };
+      }
+
+      const subcommand = args.find(arg => !arg.startsWith('-')) || 'list';
+      if (subcommand !== 'list') {
+        return { success: false, output: `error: unknown subcommand: '${subcommand}'\nusage: git worktree list [--porcelain]` };
+      }
+
+      const headHash = repo.refs.getHeadCommit();
+      const displayHash = headHash ? headHash.slice(0, 7) : '0000000';
+      const branch = repo.refs.currentBranch;
+
+      if (args.includes('--porcelain')) {
+        const lines = ['worktree /home/dev/repo', `HEAD ${headHash || '0'.repeat(40)}`];
+        lines.push(branch ? `branch refs/heads/${branch}` : 'detached');
+        return { success: true, output: lines.join('\n') };
+      }
+
+      return {
+        success: true,
+        output: `/home/dev/repo  ${displayHash} ${branch ? `[${branch}]` : '(detached HEAD)'}`
+      };
     }
   });
 

@@ -173,6 +173,7 @@ export class CommandRegistry {
           '  log        Show commit history logs (--oneline, --graph)',
           '  show       Show a commit and its file changes',
           '  branch     List, create, or delete branches (-d, -a)',
+          '  worktree   List linked working trees',
           '  switch     Switch branches (-c to create)',
           '             Use --detach <commit> to inspect a commit',
           '  checkout   Switch branches or restore working tree files',

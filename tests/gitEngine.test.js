@@ -290,6 +290,10 @@ function runTests() {
   const detachRes = registry.execute(advancedRepo, 'git switch --detach HEAD');
   assert(detachRes.success && advancedRepo.refs.isDetached, 'git switch --detach HEAD failed');
   assert(advancedRepo.refs.getHeadCommit() === headBeforeDetach, 'Detach should preserve the selected commit');
+  const detachedWorktreeRes = registry.execute(advancedRepo, 'git worktree list');
+  assert(detachedWorktreeRes.success && detachedWorktreeRes.output.includes('(detached HEAD)'), 'git worktree list should show detached HEAD');
+  const porcelainWorktreeRes = registry.execute(advancedRepo, 'git worktree list --porcelain');
+  assert(porcelainWorktreeRes.success && porcelainWorktreeRes.output.includes('\ndetached'), 'git worktree list --porcelain should show detached state');
   registry.execute(advancedRepo, 'git switch main');
   pass('Detached HEAD (git switch --detach)');
 
