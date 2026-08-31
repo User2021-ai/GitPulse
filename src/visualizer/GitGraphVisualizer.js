@@ -20,6 +20,7 @@ export class GitGraphVisualizer {
     this.startY = 32;
 
     this.selectedCommitHash = null;
+    this.zoom = 1;
     this.laneColors = [
       '#F2A65A', // Orange/Amber (Main)
       '#38BDF8', // Sky Blue
@@ -86,6 +87,8 @@ export class GitGraphVisualizer {
     const svgContent = this.generateSVG(repo, nodes);
     this.container.innerHTML = svgContent;
 
+    this.attachViewportControls();
+
     // Attach click listeners to commit nodes & text labels
     this.container.querySelectorAll('.commit-group').forEach(el => {
       el.addEventListener('click', () => {
@@ -98,6 +101,76 @@ export class GitGraphVisualizer {
     if (this.selectedCommitHash && repo.objects.getCommit(this.selectedCommitHash)) {
       this.inspectCommit(repo.objects.getCommit(this.selectedCommitHash), repo);
     }
+  }
+
+  attachViewportControls() {
+    const svg = this.container.querySelector('.graph-svg');
+    if (!svg) return;
+
+    const applyZoom = (nextZoom) => {
+      this.zoom = Math.max(0.25, Math.min(2, nextZoom));
+      const baseWidth = Number(svg.dataset.baseWidth);
+      const baseHeight = Number(svg.dataset.baseHeight);
+      svg.style.width = `${baseWidth * this.zoom}px`;
+      svg.style.height = `${baseHeight * this.zoom}px`;
+      svg.style.minWidth = `${baseWidth * this.zoom}px`;
+      svg.style.minHeight = `${baseHeight * this.zoom}px`;
+      const label = this.container.querySelector('.graph-zoom-label');
+      if (label) label.textContent = `${Math.round(this.zoom * 100)}%`;
+    };
+
+    this.container.querySelector('[data-graph-action="zoom-in"]')?.addEventListener('click', () => applyZoom(this.zoom + 0.15));
+    this.container.querySelector('[data-graph-action="zoom-out"]')?.addEventListener('click', () => applyZoom(this.zoom - 0.15));
+    this.container.querySelector('[data-graph-action="reset"]')?.addEventListener('click', () => {
+      applyZoom(1);
+      this.container.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+    });
+    this.container.querySelector('[data-graph-action="fit"]')?.addEventListener('click', () => {
+      const baseWidth = Number(svg.dataset.baseWidth);
+      const baseHeight = Number(svg.dataset.baseHeight);
+      const fit = Math.min(
+        (this.container.clientWidth - 16) / baseWidth,
+        (this.container.clientHeight - 16) / baseHeight
+      );
+      applyZoom(fit);
+      this.container.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+    });
+
+    applyZoom(this.zoom);
+
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let startLeft = 0;
+    let startTop = 0;
+
+    const pointerDown = (event) => {
+      if (event.button !== 0 || event.target.closest('.commit-group, .graph-viewport-controls')) return;
+      dragging = true;
+      startX = event.clientX;
+      startY = event.clientY;
+      startLeft = this.container.scrollLeft;
+      startTop = this.container.scrollTop;
+      this.container.classList.add('is-panning');
+      this.container.setPointerCapture?.(event.pointerId);
+      event.preventDefault();
+    };
+    const pointerMove = (event) => {
+      if (!dragging) return;
+      this.container.scrollLeft = startLeft - (event.clientX - startX);
+      this.container.scrollTop = startTop - (event.clientY - startY);
+    };
+    const pointerUp = (event) => {
+      if (!dragging) return;
+      dragging = false;
+      this.container.classList.remove('is-panning');
+      this.container.releasePointerCapture?.(event.pointerId);
+    };
+
+    this.container.addEventListener('pointerdown', pointerDown);
+    this.container.addEventListener('pointermove', pointerMove);
+    this.container.addEventListener('pointerup', pointerUp);
+    this.container.addEventListener('pointercancel', pointerUp);
   }
 
   selectCommit(hash, repo) {
@@ -403,7 +476,14 @@ export class GitGraphVisualizer {
     }
 
     return `
-      <svg class="graph-svg" viewBox="0 0 ${width} ${height}" style="min-width:${width}px; min-height:${height}px;">
+      <div class="graph-viewport-controls" aria-label="Graph view controls">
+        <button type="button" data-graph-action="zoom-out" title="Zoom out">−</button>
+        <span class="graph-zoom-label">${Math.round(this.zoom * 100)}%</span>
+        <button type="button" data-graph-action="zoom-in" title="Zoom in">+</button>
+        <button type="button" data-graph-action="fit" title="Fit the whole graph in the frame">Fit</button>
+        <button type="button" data-graph-action="reset" title="Reset zoom and position">Reset</button>
+      </div>
+      <svg class="graph-svg" data-base-width="${width}" data-base-height="${height}" viewBox="0 0 ${width} ${height}" style="width:${width}px; height:${height}px; min-width:${width}px; min-height:${height}px;">
         <defs>
           <filter id="nodeGlow" x="-30%" y="-30%" width="160%" height="160%">
             <feGaussianBlur stdDeviation="3" result="blur" />

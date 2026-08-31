@@ -913,8 +913,42 @@ body.is-resizing .pane-resizer {
   align-items: flex-start;
   justify-content: flex-start;
   min-height: 200px;
+  cursor: grab;
+  touch-action: none;
 }
-.graph-svg { width: 100%; min-height: 380px; }
+.graph-canvas-container.is-panning { cursor: grabbing; user-select: none; }
+.graph-svg { flex: 0 0 auto; }
+
+.graph-viewport-controls {
+  position: sticky;
+  top: 8px;
+  left: 8px;
+  z-index: 5;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: fit-content;
+  padding: 4px;
+  margin-right: -190px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--surface) 92%, transparent);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+  cursor: default;
+}
+.graph-viewport-controls button {
+  min-width: 26px;
+  height: 24px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 4px;
+  background: var(--bg-deep);
+  color: var(--text-muted);
+  font: 10px var(--font-mono);
+  cursor: pointer;
+}
+.graph-viewport-controls button:hover { color: var(--text); border-color: var(--line-focus); }
+.graph-zoom-label { min-width: 38px; text-align: center; color: var(--text-dim); font: 10px var(--font-mono); }
 
 .graph-empty-state {
   text-align: center;
@@ -2355,6 +2389,5 @@ body.is-resizing .pane-resizer {
   .cs-row { grid-template-columns: 1fr; row-gap: 4px; }
   .cs-run-btn { justify-self: start; }
 }
-
 
 
