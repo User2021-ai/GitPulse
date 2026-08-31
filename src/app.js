@@ -9,6 +9,7 @@ import { CommandRegistry } from './commands/CommandRegistry.js';
 // Keep the command catalog versioned so browsers do not reuse an older engine
 // after a static deployment adds or changes terminal commands.
 import { registerAllCommands } from './commands/gitCommands.js?v=063594b';
+import { registerAdvancedCommands } from './commands/advancedCommands.js';
 import { GitGraphVisualizer } from './visualizer/GitGraphVisualizer.js';
 import { LessonEngine } from './lessons/LessonEngine.js';
 import { TerminalController } from './terminal/TerminalController.js';
@@ -31,6 +32,7 @@ class App {
     this.currentMode = 'academy';
     this.sandboxSeeded = false;
     registerAllCommands(this.registry);
+    registerAdvancedCommands(this.registry);
 
     this.initVisualizer();
     this.initGitHubSimulator();
