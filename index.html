@@ -241,6 +241,7 @@
           <!-- Power -->
           <button class="quick-cmd-chip" data-cmd="git cherry-pick HEAD" title="Cherry-pick commit">cherry-pick</button>
           <button class="quick-cmd-chip" data-cmd="git reflog" title="Show reflog">reflog</button>
+          <button class="quick-cmd-chip" data-cmd="git show HEAD" title="Show the current commit and its changes">show</button>
           <button class="quick-cmd-chip" data-cmd="git switch --detach HEAD" title="Detach HEAD at the current commit">detach</button>
           <button class="quick-cmd-chip" data-cmd="git bisect start" title="Start a binary search for a bad commit">bisect</button>
           <button class="quick-cmd-chip" data-cmd="ls" title="List files">ls</button>
@@ -399,7 +400,7 @@
           <div class="cs-row"><code class="cs-cmd">git log --oneline --graph</code><span class="cs-desc">Branch graph in terminal</span><button class="cs-run-btn" data-cmd="git log --oneline --graph">Run</button></div>
           <div class="cs-row"><code class="cs-cmd">git diff</code><span class="cs-desc">Show unstaged changes (working tree vs index)</span><button class="cs-run-btn" data-cmd="git diff">Run</button></div>
           <div class="cs-row"><code class="cs-cmd">git diff --staged</code><span class="cs-desc">Show staged changes (index vs HEAD commit)</span><button class="cs-run-btn" data-cmd="git diff --staged">Run</button></div>
-          <div class="cs-row"><code class="cs-cmd">git show &lt;hash&gt;</code><span class="cs-desc">Show details of a specific commit (real Git only — not simulated here)</span></div>
+          <div class="cs-row"><code class="cs-cmd">git show &lt;hash&gt;</code><span class="cs-desc">Show a commit's metadata and file changes</span><button class="cs-run-btn" data-cmd="git show HEAD">Run</button></div>
         </div>
 
         <!-- Staging & Committing -->
@@ -601,7 +602,7 @@
 
 </div>
 
-<script type="module" src="./src/app.js?v=4e77218"></script>
+<script type="module" src="./src/app.js?v=dbbe99f"></script>
 
 <!-- Fast Font size + panel toggle controller -->
 <script>

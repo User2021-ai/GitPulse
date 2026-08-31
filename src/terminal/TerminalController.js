@@ -126,12 +126,7 @@ export class TerminalController {
     const tokens = trimmedLeft.split(/\s+/);
     const endsWithSpace = rawVal.endsWith(' ');
 
-    const knownGitCommands = [
-      'init', 'status', 'add', 'commit', 'log', 'branch',
-      'switch', 'checkout', 'merge', 'diff', 'restore', 'reset',
-      'revert', 'stash', 'tag', 'reflog', 'rebase', 'cherry-pick',
-      'remote', 'fetch', 'push', 'pull'
-    ];
+    const knownGitCommands = [...new Set(this.registry.getKnownGitSubcommands())].sort();
     const topLevelCommands = ['git', 'help', 'clear', 'ls', 'cat', 'touch'];
 
     const branches = this.repo.isInitialized ? this.repo.refs.listBranches() : [];

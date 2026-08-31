@@ -7,6 +7,7 @@
 import { GitRepository } from '../src/core/GitRepository.js';
 import { CommandRegistry } from '../src/commands/CommandRegistry.js';
 import { registerAllCommands } from '../src/commands/gitCommands.js';
+import { registerAdvancedCommands } from '../src/commands/advancedCommands.js';
 import { GitHubSimulator } from '../src/github/GitHubSimulator.js';
 import { LessonEngine } from '../src/lessons/LessonEngine.js';
 import { LESSONS } from '../src/lessons/curriculum.js';
@@ -31,6 +32,7 @@ function runTests() {
   const repo = new GitRepository();
   const registry = new CommandRegistry();
   registerAllCommands(registry);
+  registerAdvancedCommands(registry);
 
   // ── 1. Repo Init ──
   assert(!repo.isInitialized, 'Repo not initialized');
@@ -298,6 +300,23 @@ function runTests() {
   assert(bisectReset.success && !advancedRepo.bisectState && advancedRepo.refs.currentBranch === 'main', 'git bisect reset failed');
   assert(registry.getKnownGitSubcommands().includes('bisect'), 'Bisect missing from autocomplete catalog');
   pass('Binary Search for Faulty Commits (git bisect)');
+
+  // ── 30. Commit inspection with git show ──
+  const showRes = registry.execute(advancedRepo, `git show ${advancedHistory[1].slice(0, 7)}`);
+  assert(showRes.success && showRes.output.includes('Version 2'), 'git show should resolve a short hash');
+  assert(showRes.output.includes('diff --git a/version.txt b/version.txt'), 'git show should include changed files');
+  pass('Commit Details and Patch Inspection (git show)');
+
+  // ── 31. Branch checkout restores branch-specific Explorer snapshot ──
+  registry.execute(advancedRepo, 'git switch -c explorer-test');
+  advancedRepo.fs.writeFile('branch-only.txt', 'feature branch');
+  registry.execute(advancedRepo, 'git add branch-only.txt');
+  registry.execute(advancedRepo, 'git commit -m "Add branch-only file"');
+  registry.execute(advancedRepo, 'git switch main');
+  assert(!advancedRepo.fs.exists('branch-only.txt'), 'Main snapshot should hide files created only on another branch');
+  registry.execute(advancedRepo, 'git switch explorer-test');
+  assert(advancedRepo.fs.readFile('branch-only.txt') === 'feature branch', 'Switching back should restore branch-specific files');
+  pass('Branch-Specific Explorer Snapshots');
 
   console.log('\n====================================================');
   console.log(`🎉 ALL ${passedCount} TESTS PASSED WITH 100% SUCCESS! 🎉`);

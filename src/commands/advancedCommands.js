@@ -3,6 +3,30 @@
  * cached command catalog when advanced commands are introduced.
  */
 export function registerAdvancedCommands(registry) {
+  registry.register('git_show', {
+    execute(repo, args) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+      const target = args.find(arg => !arg.startsWith('-')) || 'HEAD';
+      const hash = target === 'HEAD' ? repo.refs.getHeadCommit() : (repo.refs.getBranchCommit(target) || repo.objects.getCommit(target)?.hash);
+      const commit = hash ? repo.objects.getCommit(hash) : null;
+      if (!commit) return { success: false, output: `fatal: bad object ${target}` };
+      const parent = commit.parents[0] ? repo.objects.getCommit(commit.parents[0]) : null;
+      const before = parent?.treeSnapshot || {};
+      const after = commit.treeSnapshot || {};
+      const changes = [];
+      for (const path of [...new Set([...Object.keys(before), ...Object.keys(after)])].sort()) {
+        if (before[path] === after[path]) continue;
+        changes.push(`diff --git a/${path} b/${path}`);
+        changes.push(`--- ${before[path] === undefined ? '/dev/null' : `a/${path}`}`);
+        changes.push(`+++ ${after[path] === undefined ? '/dev/null' : `b/${path}`}`);
+        if (before[path] !== undefined) changes.push(`\x1b[31m- ${before[path].replace(/\n/g, '\n- ')}\x1b[0m`);
+        if (after[path] !== undefined) changes.push(`\x1b[32m+ ${after[path].replace(/\n/g, '\n+ ')}\x1b[0m`);
+      }
+      const header = [`\x1b[33mcommit ${commit.hash}\x1b[0m`, `Author: ${commit.author}`, `Date:   ${new Date(commit.timestamp).toUTCString()}`, '', `    ${commit.message}`];
+      return { success: true, output: [...header, ...(changes.length ? ['', ...changes] : [])].join('\n') };
+    }
+  });
+
   const switchCommand = registry.commands.get('git_switch');
   registry.register('git_switch', {
     execute(repo, args) {

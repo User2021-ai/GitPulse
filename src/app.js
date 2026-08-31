@@ -448,7 +448,8 @@ class App {
 
   handleRepoChange(changeType) {
     this.visualizer.render(this.repo);
-    this.editorView.render();
+    const headChanged = ['checkout', 'reset', 'merge', 'rebase', 'cherry-pick', 'revert', 'pull', 'bisect'].includes(changeType);
+    this.editorView.render({ syncContent: headChanged });
     if (this.githubSimulator) this.githubSimulator.render();
     this.terminal.updatePrompt();
     this.updateFlowDiagram();

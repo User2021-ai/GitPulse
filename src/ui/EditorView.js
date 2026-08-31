@@ -127,7 +127,7 @@ export class EditorView {
     this.checkConflictState();
   }
 
-  render() {
+  render({ syncContent = false } = {}) {
     const files = this.repo.fs.listFiles();
     const status = this.repo.getStatus();
 
@@ -140,6 +140,10 @@ export class EditorView {
       this.activeFile = null;
       this.editorTextarea.value = '// Workspace is empty. Click "+ File" or use terminal command "touch <name>" to create a file.';
       this.editorTextarea.disabled = true;
+    } else if (syncContent && this.activeFile) {
+      // Branches may contain the same path with different committed content.
+      this.editorTextarea.value = this.repo.fs.readFile(this.activeFile) || '';
+      this.editorTextarea.disabled = false;
     }
 
     if (this.editorStatusEl) {
@@ -184,4 +188,3 @@ export class EditorView {
     this.checkConflictState();
   }
 }
-

@@ -171,6 +171,7 @@ export class CommandRegistry {
           '  add        Add file contents to the staging index',
           '  commit     Record changes to the repository (-m "msg")',
           '  log        Show commit history logs (--oneline, --graph)',
+          '  show       Show a commit and its file changes',
           '  branch     List, create, or delete branches (-d, -a)',
           '  switch     Switch branches (-c to create)',
           '             Use --detach <commit> to inspect a commit',

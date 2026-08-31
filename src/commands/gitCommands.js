@@ -16,6 +16,7 @@ export function registerAllCommands(registry) {
           '  git add <file>         Stage file (or `git add .`)',
           '  git commit -m "msg"    Commit staged changes',
           '  git log [--oneline]    View commit history',
+          '  git show [commit]      Show commit details and changes',
           '  git branch [-a] [name] List or create branch',
           '  git switch [-c] <name> Switch branch',
           '  git switch --detach <commit> Inspect a commit without a branch',
