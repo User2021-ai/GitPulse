@@ -6,7 +6,9 @@
  * Brand: GitPulse — Interactive Git & GitHub Learning Platform
  */import { GitRepository } from './core/GitRepository.js';
 import { CommandRegistry } from './commands/CommandRegistry.js';
-import { registerAllCommands } from './commands/gitCommands.js';
+// Keep the command catalog versioned so browsers do not reuse an older engine
+// after a static deployment adds or changes terminal commands.
+import { registerAllCommands } from './commands/gitCommands.js?v=063594b';
 import { GitGraphVisualizer } from './visualizer/GitGraphVisualizer.js';
 import { LessonEngine } from './lessons/LessonEngine.js';
 import { TerminalController } from './terminal/TerminalController.js';
