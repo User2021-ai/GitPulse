@@ -19,6 +19,8 @@ export class GitRepository {
     this.remotes = new Map();
     /** @type {Array<{id: string, message: string, workingTree: Object, index: Object, branch: string}>} */
     this.stashStack = [];
+    /** Active interactive bisect session, or null when no search is running. */
+    this.bisectState = null;
 
     this.observers = new Set();
 
@@ -627,4 +629,3 @@ export class GitRepository {
     return { name, hash: headHash, annotated: !!message };
   }
 }
-

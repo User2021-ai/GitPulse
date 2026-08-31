@@ -18,6 +18,7 @@ export function registerAllCommands(registry) {
           '  git log [--oneline]    View commit history',
           '  git branch [-a] [name] List or create branch',
           '  git switch [-c] <name> Switch branch',
+          '  git switch --detach <commit> Inspect a commit without a branch',
           '  git merge <branch>     Merge branch into current HEAD',
           '  git diff [--staged]    Show unstaged or staged differences',
           '  git restore <file>     Discard uncommitted changes or unstage',
@@ -28,6 +29,7 @@ export function registerAllCommands(registry) {
           '  git reflog             Show history of HEAD movements',
           '  git rebase <branch>    Rebase current branch onto target',
           '  git cherry-pick <hash> Apply commit onto current branch',
+          '  git bisect <start/good/bad/reset> Find a faulty commit',
           '  git remote add <n> <u> Add remote tracking server',
           '  git fetch [remote]     Fetch changes from remote',
           '  git push origin main   Push to remote',
@@ -309,6 +311,20 @@ export function registerAllCommands(registry) {
         try {
           repo.checkout(newBranch, true);
           return { success: true, output: `Switched to a new branch '${newBranch}'` };
+        } catch (err) {
+          return { success: false, output: err.message };
+        }
+      }
+
+      if (args[0] === '--detach' || args[0] === '-d') {
+        const target = args[1] || 'HEAD';
+        const resolvedTarget = target === 'HEAD'
+          ? repo.refs.getHeadCommit()
+          : (repo.refs.getBranchCommit(target) || target);
+        if (!resolvedTarget) return { success: false, output: 'fatal: HEAD does not point to a commit' };
+        try {
+          const res = repo.checkout(resolvedTarget, false);
+          return { success: true, output: `HEAD is now at ${res.hash.slice(0, 7)} (detached HEAD)` };
         } catch (err) {
           return { success: false, output: err.message };
         }
@@ -612,6 +628,88 @@ export function registerAllCommands(registry) {
   // Also register cherry_pick
   registry.register('git_cherry_pick', registry.commands.get('git_cherry-pick'));
 
+  registry.register('git_bisect', {
+    execute(repo, args) {
+      if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
+      const sub = (args[0] || '').toLowerCase();
+
+      const resolve = value => {
+        if (!value || value === 'HEAD') return repo.refs.getHeadCommit();
+        return repo.refs.getBranchCommit(value) || repo.objects.getCommit(value)?.hash || null;
+      };
+      const restoreOriginalHead = state => {
+        if (state.originalBranch) repo.checkout(state.originalBranch, false);
+        else if (state.originalHead) repo.checkout(state.originalHead, false);
+      };
+      const chooseNext = state => {
+        const goodHash = state.good;
+        const badHash = state.bad;
+        if (!goodHash || !badHash) return { success: true, output: 'Bisect waiting for both a good and a bad commit.' };
+
+        const path = [];
+        let commit = repo.objects.getCommit(badHash);
+        const visited = new Set();
+        while (commit && !visited.has(commit.hash)) {
+          visited.add(commit.hash);
+          path.push(commit.hash);
+          if (commit.hash === goodHash) break;
+          commit = commit.parents[0] ? repo.objects.getCommit(commit.parents[0]) : null;
+        }
+        if (path[path.length - 1] !== goodHash) {
+          return { success: false, output: 'fatal: the good commit must be an ancestor of the bad commit in this simulator' };
+        }
+
+        const candidates = path.slice(0, -1); // bad through the commit immediately after good
+        if (candidates.length === 1) {
+          const culprit = repo.objects.getCommit(candidates[0]);
+          repo.checkout(culprit.hash, false);
+          return { success: true, output: `${culprit.hash} is the first bad commit\n${culprit.shortHash} ${culprit.message}\nRun 'git bisect reset' when finished.` };
+        }
+
+        const nextHash = candidates[Math.floor(candidates.length / 2)];
+        repo.checkout(nextHash, false);
+        const remaining = candidates.length - 1;
+        return { success: true, output: `Bisecting: ${remaining} revision${remaining === 1 ? '' : 's'} left to test after this\n${nextHash.slice(0, 7)} ${repo.objects.getCommit(nextHash).message}` };
+      };
+
+      if (sub === 'start') {
+        if (repo.bisectState) return { success: false, output: 'Already bisecting. Run `git bisect reset` first.' };
+        const bad = args[1] ? resolve(args[1]) : null;
+        const good = args[2] ? resolve(args[2]) : null;
+        repo.bisectState = {
+          originalBranch: repo.refs.currentBranch,
+          originalHead: repo.refs.getHeadCommit(),
+          bad,
+          good
+        };
+        if (!bad && args[1]) { repo.bisectState = null; return { success: false, output: `fatal: bad revision '${args[1]}'` }; }
+        if (!good && args[2]) { repo.bisectState = null; return { success: false, output: `fatal: bad revision '${args[2]}'` }; }
+        repo.notifyChange('bisect');
+        return chooseNext(repo.bisectState);
+      }
+
+      if (sub === 'reset') {
+        if (!repo.bisectState) return { success: true, output: 'We are not bisecting.' };
+        const state = repo.bisectState;
+        repo.bisectState = null;
+        restoreOriginalHead(state);
+        repo.notifyChange('bisect');
+        return { success: true, output: `Previous HEAD position was restored to ${repo.refs.currentBranch || repo.refs.getHeadCommit().slice(0, 7)}.` };
+      }
+
+      if (sub === 'good' || sub === 'bad') {
+        if (!repo.bisectState) return { success: false, output: 'You need to start by `git bisect start`.' };
+        const hash = resolve(args[1]);
+        if (!hash) return { success: false, output: `fatal: bad revision '${args[1] || 'HEAD'}'` };
+        repo.bisectState[sub] = hash;
+        repo.notifyChange('bisect');
+        return chooseNext(repo.bisectState);
+      }
+
+      return { success: false, output: 'usage: git bisect <start [bad [good]] | good [commit] | bad [commit] | reset>' };
+    }
+  });
+
   registry.register('git_remote', {
     execute(repo, args) {
       if (!repo.isInitialized) return { success: false, output: 'fatal: not a git repository' };
@@ -708,4 +806,3 @@ export function registerAllCommands(registry) {
     }
   });
 }
-

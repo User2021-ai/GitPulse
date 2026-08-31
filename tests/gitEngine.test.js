@@ -274,10 +274,34 @@ function runTests() {
   assert(dist === 2, 'Levenshtein distance calculation failed');
   pass('Autocomplete Subcommands Catalog & String Distance Metric');
 
+  // ── 28. Detached HEAD via git switch --detach ──
+  const advancedRepo = new GitRepository();
+  registry.execute(advancedRepo, 'git init');
+  const advancedHistory = [];
+  for (let i = 1; i <= 4; i++) {
+    advancedRepo.fs.writeFile('version.txt', String(i));
+    registry.execute(advancedRepo, 'git add version.txt');
+    registry.execute(advancedRepo, `git commit -m "Version ${i}"`);
+    advancedHistory.push(advancedRepo.refs.getHeadCommit());
+  }
+  const headBeforeDetach = advancedRepo.refs.getHeadCommit();
+  const detachRes = registry.execute(advancedRepo, 'git switch --detach HEAD');
+  assert(detachRes.success && advancedRepo.refs.isDetached, 'git switch --detach HEAD failed');
+  assert(advancedRepo.refs.getHeadCommit() === headBeforeDetach, 'Detach should preserve the selected commit');
+  registry.execute(advancedRepo, 'git switch main');
+  pass('Detached HEAD (git switch --detach)');
+
+  // ── 29. Interactive git bisect ──
+  const bisectStart = registry.execute(advancedRepo, `git bisect start ${advancedHistory[3]} ${advancedHistory[0]}`);
+  assert(bisectStart.success && advancedRepo.bisectState && advancedRepo.refs.isDetached, 'git bisect start failed');
+  const bisectReset = registry.execute(advancedRepo, 'git bisect reset');
+  assert(bisectReset.success && !advancedRepo.bisectState && advancedRepo.refs.currentBranch === 'main', 'git bisect reset failed');
+  assert(registry.getKnownGitSubcommands().includes('bisect'), 'Bisect missing from autocomplete catalog');
+  pass('Binary Search for Faulty Commits (git bisect)');
+
   console.log('\n====================================================');
   console.log(`🎉 ALL ${passedCount} TESTS PASSED WITH 100% SUCCESS! 🎉`);
   console.log('====================================================\n');
 }
 
 runTests();
-
