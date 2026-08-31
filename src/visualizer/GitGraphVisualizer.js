@@ -21,6 +21,8 @@ export class GitGraphVisualizer {
 
     this.selectedCommitHash = null;
     this.zoom = 1;
+    this.panX = 0;
+    this.panY = 0;
     this.suppressNextCommitClick = false;
     this.laneColors = [
       '#F2A65A', // Orange/Amber (Main)
@@ -109,23 +111,24 @@ export class GitGraphVisualizer {
     const svg = this.container.querySelector('.graph-svg');
     if (!svg) return;
 
-    const applyZoom = (nextZoom) => {
-      this.zoom = Math.max(0.25, Math.min(2, nextZoom));
-      const baseWidth = Number(svg.dataset.baseWidth);
-      const baseHeight = Number(svg.dataset.baseHeight);
-      svg.style.width = `${baseWidth * this.zoom}px`;
-      svg.style.height = `${baseHeight * this.zoom}px`;
-      svg.style.minWidth = `${baseWidth * this.zoom}px`;
-      svg.style.minHeight = `${baseHeight * this.zoom}px`;
+    const applyView = () => {
+      svg.style.transform = `translate(${this.panX}px, ${this.panY}px) scale(${this.zoom})`;
       const label = this.container.querySelector('.graph-zoom-label');
       if (label) label.textContent = `${Math.round(this.zoom * 100)}%`;
+    };
+
+    const applyZoom = (nextZoom) => {
+      this.zoom = Math.max(0.25, Math.min(2, nextZoom));
+      applyView();
     };
 
     this.container.querySelector('[data-graph-action="zoom-in"]')?.addEventListener('click', () => applyZoom(this.zoom + 0.15));
     this.container.querySelector('[data-graph-action="zoom-out"]')?.addEventListener('click', () => applyZoom(this.zoom - 0.15));
     this.container.querySelector('[data-graph-action="reset"]')?.addEventListener('click', () => {
       applyZoom(1);
-      this.container.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+      this.panX = 0;
+      this.panY = 0;
+      applyView();
     });
     this.container.querySelector('[data-graph-action="fit"]')?.addEventListener('click', () => {
       const baseWidth = Number(svg.dataset.baseWidth);
@@ -135,7 +138,9 @@ export class GitGraphVisualizer {
         (this.container.clientHeight - 16) / baseHeight
       );
       applyZoom(fit);
-      this.container.scrollTo({ left: 0, top: 0, behavior: 'smooth' });
+      this.panX = Math.max(0, (this.container.clientWidth - baseWidth * this.zoom) / 2);
+      this.panY = Math.max(0, (this.container.clientHeight - baseHeight * this.zoom) / 2);
+      applyView();
     });
 
     applyZoom(this.zoom);
@@ -143,8 +148,8 @@ export class GitGraphVisualizer {
     let dragging = false;
     let startX = 0;
     let startY = 0;
-    let startLeft = 0;
-    let startTop = 0;
+    let startPanX = 0;
+    let startPanY = 0;
     let moved = false;
 
     const pointerDown = (event) => {
@@ -153,8 +158,8 @@ export class GitGraphVisualizer {
       moved = false;
       startX = event.clientX;
       startY = event.clientY;
-      startLeft = this.container.scrollLeft;
-      startTop = this.container.scrollTop;
+      startPanX = this.panX;
+      startPanY = this.panY;
       this.container.classList.add('is-panning');
       this.container.setPointerCapture?.(event.pointerId);
       event.preventDefault();
@@ -164,8 +169,9 @@ export class GitGraphVisualizer {
       if (Math.abs(event.clientX - startX) > 4 || Math.abs(event.clientY - startY) > 4) {
         moved = true;
       }
-      this.container.scrollLeft = startLeft - (event.clientX - startX);
-      this.container.scrollTop = startTop - (event.clientY - startY);
+      this.panX = startPanX + (event.clientX - startX);
+      this.panY = startPanY + (event.clientY - startY);
+      applyView();
     };
     const pointerUp = (event) => {
       if (!dragging) return;

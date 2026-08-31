@@ -904,25 +904,28 @@ body.is-resizing .pane-resizer {
 
 .graph-canvas-container {
   flex: 1;
-  overflow: auto;
+  overflow: hidden;
   position: relative;
   background-image:
     radial-gradient(circle, var(--line) 1px, transparent 1px);
   background-size: 22px 22px;
-  display: flex;
-  align-items: flex-start;
-  justify-content: flex-start;
+  display: block;
   min-height: 200px;
   cursor: grab;
   touch-action: none;
 }
 .graph-canvas-container.is-panning { cursor: grabbing; user-select: none; }
-.graph-svg { flex: 0 0 auto; }
+.graph-svg {
+  display: block;
+  transform-origin: 0 0;
+  will-change: transform;
+}
 
 .graph-viewport-controls {
-  position: sticky;
+  position: absolute;
   top: 8px;
-  left: max(8px, calc(100% - 198px));
+  right: 8px;
+  left: auto;
   z-index: 5;
   display: flex;
   align-items: center;
@@ -930,7 +933,6 @@ body.is-resizing .pane-resizer {
   height: fit-content;
   padding: 4px;
   width: max-content;
-  margin-right: -198px;
   border: 1px solid var(--line);
   border-radius: 6px;
   background: color-mix(in srgb, var(--surface) 92%, transparent);
