@@ -23,7 +23,6 @@ export class GitGraphVisualizer {
     this.zoom = 1;
     this.panX = 0;
     this.panY = 0;
-    this.suppressNextCommitClick = false;
     this.laneColors = [
       '#F2A65A', // Orange/Amber (Main)
       '#38BDF8', // Sky Blue
@@ -90,16 +89,7 @@ export class GitGraphVisualizer {
     const svgContent = this.generateSVG(repo, nodes);
     this.container.innerHTML = svgContent;
 
-    this.attachViewportControls();
-
-    // Attach click listeners to commit nodes & text labels
-    this.container.querySelectorAll('.commit-group').forEach(el => {
-      el.addEventListener('click', () => {
-        if (this.suppressNextCommitClick) return;
-        const hash = el.getAttribute('data-hash');
-        this.selectCommit(hash, repo);
-      });
-    });
+    this.attachViewportControls(repo);
 
     // If a commit was selected, re-render inspector
     if (this.selectedCommitHash && repo.objects.getCommit(this.selectedCommitHash)) {
@@ -107,7 +97,7 @@ export class GitGraphVisualizer {
     }
   }
 
-  attachViewportControls() {
+  attachViewportControls(repo) {
     const svg = this.container.querySelector('.graph-svg');
     if (!svg) return;
 
@@ -151,11 +141,13 @@ export class GitGraphVisualizer {
     let startPanX = 0;
     let startPanY = 0;
     let moved = false;
+    let pressedCommit = null;
 
     const pointerDown = (event) => {
       if (event.button !== 0 || event.target.closest('.graph-viewport-controls')) return;
       dragging = true;
       moved = false;
+      pressedCommit = event.target.closest('.commit-group');
       startX = event.clientX;
       startY = event.clientY;
       startPanX = this.panX;
@@ -166,7 +158,7 @@ export class GitGraphVisualizer {
     };
     const pointerMove = (event) => {
       if (!dragging) return;
-      if (Math.abs(event.clientX - startX) > 4 || Math.abs(event.clientY - startY) > 4) {
+      if (Math.abs(event.clientX - startX) > 7 || Math.abs(event.clientY - startY) > 7) {
         moved = true;
       }
       this.panX = startPanX + (event.clientX - startX);
@@ -176,12 +168,11 @@ export class GitGraphVisualizer {
     const pointerUp = (event) => {
       if (!dragging) return;
       dragging = false;
-      if (moved) {
-        // The browser dispatches click after pointerup. Keep the guard active
-        // through that click, then restore normal commit inspection.
-        this.suppressNextCommitClick = true;
-        setTimeout(() => { this.suppressNextCommitClick = false; }, 0);
+      if (event.type === 'pointerup' && !moved && pressedCommit) {
+        const hash = pressedCommit.getAttribute('data-hash');
+        this.selectCommit(hash, repo);
       }
+      pressedCommit = null;
       this.container.classList.remove('is-panning');
       this.container.releasePointerCapture?.(event.pointerId);
     };

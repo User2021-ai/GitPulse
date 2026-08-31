@@ -12,7 +12,7 @@ import { registerAllCommands } from './commands/gitCommands.js?v=063594b';
 import { registerAdvancedCommands } from './commands/advancedCommands.js';
 // Version the graph module so static hosts cannot leave browsers on a stale
 // visualizer after interaction controls are deployed.
-import { GitGraphVisualizer } from './visualizer/GitGraphVisualizer.js?v=graph-nav-4';
+import { GitGraphVisualizer } from './visualizer/GitGraphVisualizer.js?v=graph-nav-5';
 import { LessonEngine } from './lessons/LessonEngine.js';
 import { TerminalController } from './terminal/TerminalController.js';
 import { EditorView } from './ui/EditorView.js';
