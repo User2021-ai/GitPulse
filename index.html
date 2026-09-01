@@ -278,6 +278,21 @@
 
       <!-- Tab 1: Graph Container -->
       <div id="graph-view-wrapper" class="tab-view-wrapper active">
+        <div id="graph-examples" class="graph-examples" style="display: none;">
+          <div class="graph-examples-copy">
+            <strong>Graph examples</strong>
+            <span id="graph-example-description">Load a ready-made history, then inspect and change it.</span>
+          </div>
+          <select id="graph-example-select" aria-label="Choose a Git graph example">
+            <option value="">Choose an example…</option>
+            <option value="linear">1. Linear history · Beginner</option>
+            <option value="branch">2. Feature branch · Intermediate</option>
+            <option value="merge">3. Merge commit · Intermediate</option>
+            <option value="release">4. Release + remote · Advanced</option>
+            <option value="team">5. Team workflow · Advanced</option>
+          </select>
+          <button id="load-graph-example-btn" type="button">Load example</button>
+        </div>
         <div class="graph-canvas-container" id="graph-container"></div>
         
         <!-- Commit Inspector Drawer -->

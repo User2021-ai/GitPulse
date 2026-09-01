@@ -47,6 +47,7 @@ class App {
     this.initResetModal();
     this.initQuickChips();
     this.initRightPaneTabs();
+    this.initGraphExamples();
 
     // Subscribe to repository changes to re-render UI & graph. Each repo
     // notifies independently, but we only re-render when the repo that
@@ -99,9 +100,107 @@ class App {
     ghTabBtn.addEventListener('click', () => {
       ghTabBtn.classList.add('active');
       graphTabBtn.classList.remove('active');
+      graphView.style.display = 'none';
       ghView.style.display = 'block';
-      ghView.style.display = 'none';
       this.githubSimulator.render();
+    });
+  }
+
+  initGraphExamples() {
+    const select = document.getElementById('graph-example-select');
+    const loadBtn = document.getElementById('load-graph-example-btn');
+    const description = document.getElementById('graph-example-description');
+    if (!select || !loadBtn) return;
+
+    const examples = {
+      linear: {
+        description: 'Three commits on main. Click each node to inspect its snapshot and parents.',
+        instruction: 'Try: git log --oneline --graph, then add and commit one more file.',
+        build: (repo, commit) => {
+          commit('README.md', '# Pulse Notes', 'Start project');
+          commit('src/app.js', 'console.log("GitPulse");', 'Add app entrypoint');
+          commit('styles.css', 'body { color: #eef; }', 'Polish interface');
+        }
+      },
+      branch: {
+        description: 'An unfinished feature branch diverges from main. Branch badges reveal both tips.',
+        instruction: 'Try: git switch feature/search, make a commit, then git switch main.',
+        build: (repo, commit) => {
+          commit('README.md', '# Search App', 'Initial project');
+          repo.createBranch('feature/search');
+          commit('app.js', 'export const boot = true;', 'Prepare application shell');
+          repo.checkout('feature/search');
+          commit('search.js', 'export const search = query => query;', 'Build search feature');
+        }
+      },
+      merge: {
+        description: 'Two lines of work join in a real two-parent merge commit—the classic graph diamond.',
+        instruction: 'Click the merge node and use its parent buttons to explore both histories.',
+        build: (repo, commit) => {
+          commit('README.md', '# Storefront', 'Create storefront');
+          repo.createBranch('feature/cart');
+          commit('analytics.js', 'export const track = () => {};', 'Add analytics on main');
+          repo.checkout('feature/cart');
+          commit('cart.js', 'export const cart = [];', 'Add shopping cart');
+          repo.checkout('main');
+          repo.merge('feature/cart');
+        }
+      },
+      release: {
+        description: 'A release tag and origin/main badge show how local history relates to published work.',
+        instruction: 'Try: git tag, git branch -a, or create a release branch from this point.',
+        build: (repo, commit) => {
+          commit('README.md', '# Launch Kit', 'Initial import');
+          commit('api.js', 'export const version = "1.0";', 'Ship public API');
+          repo.tag('v1.0.0', 'First stable release');
+          commit('CHANGELOG.md', '# Next\n- Work in progress', 'Open next development cycle');
+          repo.remotes.set('origin', 'https://github.com/example/launch-kit.git');
+          repo.refs.remoteTracking.set('origin/main', repo.refs.getHeadCommit());
+        }
+      },
+      team: {
+        description: 'Parallel UI and API branches model a busy team repository before integration.',
+        instruction: 'Choose a branch with git switch, inspect its files, then merge it into main.',
+        build: (repo, commit) => {
+          commit('README.md', '# Team Dashboard', 'Bootstrap dashboard');
+          repo.createBranch('feature/ui');
+          repo.createBranch('feature/api');
+          commit('docs.md', '# Architecture', 'Document architecture');
+          repo.checkout('feature/ui');
+          commit('ui.js', 'export const theme = "pulse";', 'Design dashboard UI');
+          repo.checkout('feature/api');
+          commit('api.js', 'export const endpoint = "/metrics";', 'Connect metrics API');
+          repo.checkout('main');
+        }
+      }
+    };
+
+    select.addEventListener('change', () => {
+      description.textContent = examples[select.value]?.description || 'Load a ready-made history, then inspect and change it.';
+    });
+
+    loadBtn.addEventListener('click', () => {
+      const example = examples[select.value];
+      if (!example) {
+        description.textContent = 'Choose one of the five examples first.';
+        select.focus();
+        return;
+      }
+
+      // Examples intentionally replace only the dedicated Sandbox repository.
+      this.sandboxRepo.resetAll();
+      this.sandboxRepo.init('main');
+      const commit = (path, content, message) => {
+        this.sandboxRepo.fs.writeFile(path, content);
+        this.sandboxRepo.stageFile(path);
+        this.sandboxRepo.commit(message);
+      };
+      example.build(this.sandboxRepo, commit);
+      this.sandboxSeeded = true;
+      this.visualizer.deselectCommit();
+      this.terminal.appendLine(`\x1b[32mLoaded graph example: ${select.options[select.selectedIndex].text}\x1b[0m`);
+      this.terminal.appendLine(`\x1b[36m${example.instruction}\x1b[0m`);
+      this.handleRepoChange('example');
     });
   }
 
@@ -289,6 +388,8 @@ class App {
       if (guideView) guideView.style.display = 'none';
       if (cheatViewEl) cheatViewEl.style.display = 'none';
       if (glossaryViewEl) glossaryViewEl.style.display = 'none';
+      const graphExamples = document.getElementById('graph-examples');
+      if (graphExamples) graphExamples.style.display = 'none';
       if (grid) {
         grid.style.display = 'grid';
         grid.style.gridTemplateColumns = ''; // restore CSS variable-based template
@@ -324,6 +425,8 @@ class App {
       if (guideView) guideView.style.display = 'none';
       if (cheatViewEl) cheatViewEl.style.display = 'none';
       if (glossaryViewEl) glossaryViewEl.style.display = 'none';
+      const graphExamples = document.getElementById('graph-examples');
+      if (graphExamples) graphExamples.style.display = 'grid';
       if (grid) {
         grid.style.display = 'grid';
         // Switch to 2-column balanced layout for sandbox (no lesson pane)

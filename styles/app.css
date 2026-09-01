@@ -914,6 +914,30 @@ body.is-resizing .pane-resizer {
   cursor: grab;
   touch-action: none;
 }
+
+.graph-examples {
+  padding: 10px;
+  border-bottom: 1px solid var(--line);
+  background: linear-gradient(135deg, var(--surface-2), var(--bg-deep));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 8px;
+}
+.graph-examples-copy { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 3px; }
+.graph-examples-copy strong { color: var(--accent-light); font-size: var(--fs-sm); }
+.graph-examples-copy span { color: var(--text-dim); font-size: var(--fs-xs); line-height: 1.4; }
+.graph-examples select,
+.graph-examples button {
+  min-width: 0;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--fs-xs) var(--font-mono);
+  padding: 7px 8px;
+}
+.graph-examples button { cursor: pointer; color: var(--accent-light); }
+.graph-examples button:hover { border-color: var(--accent); background: var(--accent-bg); }
 .graph-canvas-container.is-panning { cursor: grabbing; user-select: none; }
 .graph-svg {
   display: block;

@@ -6,7 +6,7 @@
 
 Live modes:
 - **Academy**: 15 guided lessons (Git mental model, staging/commits, branching/merging, conflicts, undo/recovery, rebase/cherry-pick, GitHub remotes/PRs), each with objectives, hints, and XP.
-- **Sandbox**: a free-form virtual repo to experiment in without any lesson constraints.
+- **Sandbox**: a free-form virtual repo plus five one-click graph examples (linear history, feature branching, merge commits, tagged releases/remotes, and parallel team workflows).
 - **Git Reference**: a searchable, full command reference.
 - **Glossary**: every command listed with a one-line plain-English meaning.
 - **Cheatsheet**: every essential command grouped by task, with one-click "Run" into the terminal.
