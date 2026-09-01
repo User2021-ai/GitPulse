@@ -370,6 +370,7 @@ class App {
   initNavigation() {
     const academyBtn = document.getElementById('mode-academy-btn');
     const sandboxBtn = document.getElementById('mode-sandbox-btn');
+    const examplesBtn = document.getElementById('mode-examples-btn');
     const guideBtn = document.getElementById('nav-guide-btn');
     const lessonPane = document.getElementById('lesson-pane');
     const grid = document.getElementById('workspace-grid');
@@ -381,6 +382,7 @@ class App {
       this.currentMode = 'academy';
       academyBtn.classList.add('active');
       sandboxBtn.classList.remove('active');
+      examplesBtn?.classList.remove('active');
       guideBtn?.classList.remove('active');
       document.getElementById('nav-cheatsheet-btn')?.classList.remove('active');
       document.getElementById('nav-glossary-btn')?.classList.remove('active');
@@ -418,6 +420,7 @@ class App {
       this.currentMode = 'sandbox';
       sandboxBtn.classList.add('active');
       academyBtn.classList.remove('active');
+      examplesBtn?.classList.remove('active');
       guideBtn?.classList.remove('active');
       document.getElementById('nav-cheatsheet-btn')?.classList.remove('active');
       document.getElementById('nav-glossary-btn')?.classList.remove('active');
@@ -465,6 +468,23 @@ class App {
       this.handleRepoChange('sandbox');
     });
 
+    examplesBtn?.addEventListener('click', () => {
+      sandboxBtn.click();
+      sandboxBtn.classList.remove('active');
+      examplesBtn.classList.add('active');
+
+      const graphExamples = document.getElementById('graph-examples');
+      grid?.classList.remove('graph-collapsed');
+      document.getElementById('toggle-graph-btn')?.classList.add('active');
+      document.getElementById('tab-graph-btn')?.click();
+      graphExamples?.classList.remove('examples-attention');
+      requestAnimationFrame(() => {
+        graphExamples?.classList.add('examples-attention');
+        graphExamples?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        document.getElementById('graph-example-select')?.focus();
+      });
+    });
+
     const glossaryBtn = document.getElementById('nav-glossary-btn');
     const glossaryView = document.getElementById('glossary-fullpage-view');
     const cheatsheetBtn = document.getElementById('nav-cheatsheet-btn');
@@ -475,6 +495,7 @@ class App {
       guideBtn.classList.add('active');
       academyBtn.classList.remove('active');
       sandboxBtn.classList.remove('active');
+      examplesBtn?.classList.remove('active');
       cheatsheetBtn?.classList.remove('active');
       glossaryBtn?.classList.remove('active');
 
@@ -492,6 +513,7 @@ class App {
       cheatsheetBtn.classList.add('active');
       academyBtn.classList.remove('active');
       sandboxBtn.classList.remove('active');
+      examplesBtn?.classList.remove('active');
       guideBtn?.classList.remove('active');
       glossaryBtn?.classList.remove('active');
 
@@ -506,6 +528,7 @@ class App {
       glossaryBtn.classList.add('active');
       academyBtn.classList.remove('active');
       sandboxBtn.classList.remove('active');
+      examplesBtn?.classList.remove('active');
       guideBtn?.classList.remove('active');
       cheatsheetBtn?.classList.remove('active');
 

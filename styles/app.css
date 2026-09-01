@@ -938,6 +938,13 @@ body.is-resizing .pane-resizer {
 }
 .graph-examples button { cursor: pointer; color: var(--accent-light); }
 .graph-examples button:hover { border-color: var(--accent); background: var(--accent-bg); }
+.examples-nav-btn { border-color: var(--accent-dim); }
+.examples-nav-btn:hover { box-shadow: 0 0 12px var(--accent-glow); }
+.graph-examples.examples-attention { animation: examplePulse 0.8s ease-out; }
+@keyframes examplePulse {
+  0%, 100% { box-shadow: none; }
+  45% { box-shadow: inset 0 0 0 2px var(--accent), 0 0 18px var(--accent-glow); }
+}
 .graph-canvas-container.is-panning { cursor: grabbing; user-select: none; }
 .graph-svg {
   display: block;
